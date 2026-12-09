@@ -233,6 +233,29 @@
   }
   .topbar__search {
     min-width: 120px;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 900px) {
+  .topbar__kbd {
+    display: none;
+  }
+
+  .topbar__search-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  .topbar__search {
+    min-width: 34px;
+    width: 34px;
+    padding: 0;
+    justify-content: center;
   }
 }
 
@@ -248,6 +271,18 @@
     min-height: 48px;
     padding: 4px 8px;
     gap: 4px;
+  }
+
+  .topbar__group {
+    gap: 4px;
+  }
+
+  .topbar .btn--sm {
+    padding: 0 10px;
+  }
+
+  .topbar__kpi {
+    padding: 0 6px;
   }
 
   .topbar__brand-name,
@@ -268,10 +303,14 @@
   }
 
   .topbar__search {
-    min-width: 40px;
-    width: 40px;
-    height: 40px;
+    min-width: 34px;
+    width: 34px;
+    height: 34px;
     padding: 0;
     justify-content: center;
+  }
+
+  .topbar__brand {
+    padding: 0 6px;
   }
 }

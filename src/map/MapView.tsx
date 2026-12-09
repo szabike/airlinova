@@ -6,6 +6,7 @@ import { resolveReducedMotion, useThemeStore } from '@/state/themeStore';
 import { Glass } from '@/ui';
 import * as maplibregl from 'maplibre-gl';
 import type { Map as MapLibreMap } from 'maplibre-gl';
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { useEffect, useRef, useState } from 'react';
 import {
   buildAirportGeoJson,
@@ -20,6 +21,9 @@ import { createMutedMapStyle } from './styles/mutedStyle';
 import type { MapTheme } from './styles/mutedStyle';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './MapView.css';
+
+// Ensure MapLibre GL v6 resolves its module worker in both Vite dev and production bundles
+maplibregl.setWorkerUrl(maplibreWorkerUrl);
 
 interface MapViewProps {
   world: WorldDataset | null;
