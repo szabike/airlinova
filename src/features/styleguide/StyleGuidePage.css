@@ -47,6 +47,28 @@
   flex-shrink: 0;
 }
 
+.sg-brand-mark--dark {
+  display: none;
+}
+
+:root[data-theme="dark"] .sg-brand-mark--light {
+  display: none;
+}
+
+:root[data-theme="dark"] .sg-brand-mark--dark {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .sg-brand-mark--light {
+    display: none;
+  }
+
+  :root:not([data-theme="light"]) .sg-brand-mark--dark {
+    display: block;
+  }
+}
+
 .sg-controls {
   display: flex;
   flex-wrap: wrap;

@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="64 64 384 384" fill="none">
+  <defs>
+    <!-- Sunlit white day-planet 3D sphere -->
+    <radialGradient id="day-sphere-grad" cx="32%" cy="28%" r="70%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="46%" stop-color="#F1F6FC" />
+      <stop offset="82%" stop-color="#C9DCF2" />
+      <stop offset="100%" stop-color="#DFECFA" />
+    </radialGradient>
+
+    <!-- Crisp sky-blue sunlit atmospheric horizon rim -->
+    <linearGradient id="day-rim-grad" x1="88" y1="340" x2="360" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0071E3" stop-opacity="0" />
+      <stop offset="28%" stop-color="#0071E3" stop-opacity="0.88" />
+      <stop offset="62%" stop-color="#0EA5E9" stop-opacity="1" />
+      <stop offset="88%" stop-color="#38BDF8" stop-opacity="0.55" />
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0" />
+    </linearGradient>
+
+    <!-- Great-circle flight arc gradient (sky-blue tail -> deep aviation blue tip) -->
+    <linearGradient id="day-arc-grad" x1="126" y1="330" x2="342" y2="180" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.08" />
+      <stop offset="32%" stop-color="#0EA5E9" stop-opacity="0.65" />
+      <stop offset="70%" stop-color="#0071E3" stop-opacity="0.96" />
+      <stop offset="100%" stop-color="#004EA8" stop-opacity="1" />
+    </linearGradient>
+
+    <!-- Subtle atmospheric glow -->
+    <filter id="day-rim-glow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="8" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Subtle outer sky-blue atmospheric halo behind upper-left horizon -->
+  <circle
+    cx="256"
+    cy="256"
+    r="168"
+    stroke="url(#day-rim-grad)"
+    stroke-width="14"
+    opacity="0.34"
+    filter="url(#day-rim-glow)"
+  />
+
+  <!-- Sunlit white 3D globe sphere -->
+  <circle cx="256" cy="256" r="168" fill="url(#day-sphere-grad)" />
+
+  <!-- Crisp edge definition so the white sphere reads cleanly on light glass -->
+  <circle
+    cx="256"
+    cy="256"
+    r="167"
+    stroke="#64748B"
+    stroke-opacity="0.28"
+    stroke-width="2"
+  />
+
+  <!-- Crisp sky-blue atmospheric horizon rim -->
+  <path
+    d="M 106.3 332.3 A 168 168 0 0 1 384.7 148"
+    stroke="url(#day-rim-grad)"
+    stroke-width="6.5"
+    stroke-linecap="round"
+    filter="url(#day-rim-glow)"
+  />
+
+  <!-- Sweeping great-circle flight arc (tapered ribbon) -->
+  <path
+    d="M 134 294 C 118 338, 174 342, 240 296 C 282 267, 315 228, 338 190 L 327 183 C 304 221, 272 259, 232 288 C 172 332, 125 330, 134 294 Z"
+    fill="url(#day-arc-grad)"
+  />
+
+  <!-- Faceted delta-wing flight marker (aligned to arc tangent) -->
+  <g transform="translate(348 162) rotate(31.2)">
+    <!-- Deep aviation-blue left/top facet -->
+    <path d="M 0 -28 L -21 20 L 0 10 Z" fill="#004EA8" />
+    <!-- Bright sky-blue right/bottom facet -->
+    <path d="M 0 -28 L 21 20 L 0 10 Z" fill="#0088FF" />
+  </g>
+</svg>

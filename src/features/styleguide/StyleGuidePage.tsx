@@ -162,11 +162,19 @@ export function StyleGuidePage({ onBackToMap }: { onBackToMap?: () => void } = {
         <Glass elevation="chrome" radius="inspector" className="sg-topbar">
           <div className="sg-brand">
             <img
+              src="/icon-light.svg"
+              alt=""
+              width={32}
+              height={32}
+              className="sg-brand-mark sg-brand-mark--light"
+              aria-hidden="true"
+            />
+            <img
               src="/icon.svg"
               alt=""
               width={32}
               height={32}
-              className="sg-brand-mark"
+              className="sg-brand-mark sg-brand-mark--dark"
               aria-hidden="true"
             />
             <div>

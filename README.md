@@ -1,6 +1,10 @@
 <div align="center">
 
-<img src="public/icon.svg" alt="Airlinova logo" width="88" height="88" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="public/icon.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="public/icon-light.svg" />
+  <img src="public/icon.svg" alt="Airlinova logo" width="88" height="88" />
+</picture>
 
 # Airlinova
 

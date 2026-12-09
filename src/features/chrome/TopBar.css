@@ -72,6 +72,29 @@
   flex-shrink: 0;
 }
 
+/* Day planet in Light theme, Night planet in Dark theme */
+.topbar__brand-mark--dark {
+  display: none;
+}
+
+:root[data-theme="dark"] .topbar__brand-mark--light {
+  display: none;
+}
+
+:root[data-theme="dark"] .topbar__brand-mark--dark {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .topbar__brand-mark--light {
+    display: none;
+  }
+
+  :root:not([data-theme="light"]) .topbar__brand-mark--dark {
+    display: block;
+  }
+}
+
 .topbar__kpi {
   display: inline-flex;
   flex-direction: column;

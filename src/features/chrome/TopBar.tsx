@@ -111,11 +111,19 @@ export function TopBar({ world, onNavigateStyleGuide }: TopBarProps) {
                 onClick={() => setMenuOpen((v) => !v)}
               >
                 <img
+                  src="/icon-light.svg"
+                  alt=""
+                  width={28}
+                  height={28}
+                  className="topbar__brand-mark topbar__brand-mark--light"
+                  aria-hidden="true"
+                />
+                <img
                   src="/icon.svg"
                   alt=""
                   width={28}
                   height={28}
-                  className="topbar__brand-mark"
+                  className="topbar__brand-mark topbar__brand-mark--dark"
                   aria-hidden="true"
                 />
                 <span className="topbar__brand-name">{player?.name ?? 'Airlinova'}</span>
