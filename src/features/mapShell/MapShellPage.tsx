@@ -33,6 +33,7 @@ import type { LensId } from '@/state/mapStore';
 import { Button, Glass } from '@/ui';
 import { Eye, X } from 'lucide-react';
 import { Suspense, lazy, useEffect, useState } from 'react';
+import type { CSSProperties } from 'react';
 import './MapShellPage.css';
 
 const MapView = lazy(() => import('@/map/MapView').then((m) => ({ default: m.MapView })));
@@ -70,15 +71,25 @@ export function MapShellPage({ onNavigateStyleGuide }: MapShellPageProps) {
   const advisorInspectorOpen = useGameStore((s) => s.advisorInspectorOpen);
   const demandInspectorOpen = useGameStore((s) => s.demandInspectorOpen);
   const selectedRouteId = useGameStore((s) => s.selectedRouteId);
-  const anyTrailingInspector =
-    (inspectorOpen ||
-      routePlannerOpen ||
-      fleetInspectorOpen ||
-      competitionInspectorOpen ||
-      advisorInspectorOpen ||
-      demandInspectorOpen ||
-      Boolean(selectedRouteId)) &&
-    inspectorSide === 'trailing';
+  const anyInspectorOpen =
+    inspectorOpen ||
+    routePlannerOpen ||
+    fleetInspectorOpen ||
+    competitionInspectorOpen ||
+    advisorInspectorOpen ||
+    demandInspectorOpen ||
+    Boolean(selectedRouteId);
+  const anyTrailingInspector = anyInspectorOpen && inspectorSide === 'trailing';
+  const anyLeadingInspector = anyInspectorOpen && inspectorSide === 'leading';
+
+  // Exact bottom clearance so side rails and floating inspectors never overlap the ActionDock or Ticker
+  const chromeBottomClearance = interfaceLayers.dock
+    ? interfaceLayers.ticker
+      ? '102px'
+      : '78px'
+    : interfaceLayers.ticker
+      ? '40px'
+      : '12px';
 
   // Lazy-load world dataset + boot deterministic sim worker & IndexedDB autosave
   useEffect(() => {
@@ -234,6 +245,7 @@ export function MapShellPage({ onNavigateStyleGuide }: MapShellPageProps) {
         className={['map-chrome-layer', uiHidden ? 'map-chrome-layer--hidden' : '']
           .filter(Boolean)
           .join(' ')}
+        style={{ '--chrome-bottom-clearance': chromeBottomClearance } as CSSProperties}
       >
         {interfaceLayers.topBar && (
           <TopBar world={world} onNavigateStyleGuide={onNavigateStyleGuide} />
@@ -279,7 +291,11 @@ export function MapShellPage({ onNavigateStyleGuide }: MapShellPageProps) {
           <Glass
             elevation="popover"
             radius="card"
-            className={['map-toast', anyTrailingInspector ? 'map-toast--shifted' : '']
+            className={[
+              'map-toast',
+              anyTrailingInspector ? 'map-toast--shifted' : '',
+              anyLeadingInspector ? 'map-toast--shifted-leading' : '',
+            ]
               .filter(Boolean)
               .join(' ')}
           >

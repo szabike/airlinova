@@ -459,7 +459,7 @@ export function TopBar({ world, onNavigateStyleGuide }: TopBarProps) {
             className="topbar__search"
             onClick={() => setCommandPaletteOpen(true)}
           >
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <span className="topbar__search-inner">
               <Search size={14} strokeWidth={1.75} aria-hidden="true" />
               <span className="topbar__search-label">Search airports</span>
             </span>

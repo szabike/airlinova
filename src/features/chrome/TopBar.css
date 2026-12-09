@@ -13,8 +13,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 6px 10px;
-  min-height: 48px;
+  padding: 0 10px;
+  height: 48px;
 }
 
 .topbar__group {
@@ -22,6 +22,21 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
+  height: 100%;
+}
+
+/* Harmonize every button/control in the TopBar to an identical 34px height & exact vertical center */
+.topbar .btn--sm {
+  min-height: 34px;
+  height: 34px;
+  padding: 0 12px;
+}
+
+.topbar .btn--icon.btn--sm {
+  min-width: 34px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
 }
 
 .topbar__divider {
@@ -36,10 +51,11 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 34px;
+  height: 34px;
   padding: 0 10px 0 6px;
   border-radius: var(--radius-control);
   font-weight: 600;
+  line-height: 1;
   color: var(--label);
   transition: background-color 120ms ease;
 }
@@ -66,8 +82,9 @@
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  padding: 3px 9px;
-  min-height: 36px;
+  gap: 1px;
+  padding: 0 9px;
+  height: 34px;
   border-radius: var(--radius-control);
   text-align: left;
   transition: background-color 120ms ease;
@@ -101,6 +118,9 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
+  justify-content: center;
+  gap: 1px;
+  height: 34px;
   padding: 0 6px;
   white-space: nowrap;
 }
@@ -108,17 +128,25 @@
 .topbar__search {
   display: inline-flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  min-height: 34px;
+  height: 34px;
   padding: 0 10px;
   border-radius: var(--radius-capsule);
   background: var(--fill-4);
   border: 0.5px solid var(--separator);
   color: var(--label-2);
   font-size: 0.75rem;
+  line-height: 1;
   min-width: 170px;
-  justify-content: space-between;
   transition: background-color 120ms ease, color 120ms ease;
+}
+
+.topbar__search-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1;
 }
 
 .topbar__search:hover {
@@ -127,9 +155,14 @@
 }
 
 .topbar__kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-family: var(--font-mono);
   font-size: 0.6875rem;
-  padding: 1px 5px;
+  line-height: 1;
+  height: 20px;
+  padding: 0 6px;
   border-radius: 5px;
   background: var(--fill-3);
   color: var(--label-2);
@@ -137,12 +170,15 @@
 
 .topbar__bell-wrap {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .topbar__bell-badge {
   position: absolute;
-  top: 4px;
-  right: 4px;
+  top: 6px;
+  right: 6px;
   width: 7px;
   height: 7px;
   border-radius: 50%;
@@ -208,7 +244,9 @@
   }
 
   .topbar {
-    padding: 5px 8px;
+    height: auto;
+    min-height: 48px;
+    padding: 4px 8px;
     gap: 4px;
   }
 

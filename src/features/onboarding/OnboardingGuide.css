@@ -1,0 +1,41 @@
+.onboarding-guide-wrap {
+  position: fixed;
+  bottom: var(--chrome-bottom-clearance, 102px);
+  z-index: var(--z-popover);
+  width: min(340px, calc(100vw - 224px));
+}
+
+.onboarding-guide-wrap--leading {
+  left: 200px;
+  right: auto;
+}
+
+.onboarding-guide-wrap--trailing {
+  right: 200px;
+  left: auto;
+}
+
+@media (max-width: 1180px) {
+  .onboarding-guide-wrap {
+    width: min(320px, calc(100vw - 104px));
+  }
+
+  .onboarding-guide-wrap--leading {
+    left: 80px;
+  }
+
+  .onboarding-guide-wrap--trailing {
+    right: 80px;
+  }
+}
+
+@media (max-width: 767px) {
+  .onboarding-guide-wrap,
+  .onboarding-guide-wrap--leading,
+  .onboarding-guide-wrap--trailing {
+    left: 12px;
+    right: 12px;
+    bottom: 72px;
+    width: auto;
+  }
+}

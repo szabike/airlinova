@@ -43,11 +43,16 @@
 }
 
 .map-toast--shifted {
-  left: calc(50% - 210px);
+  left: calc(50% - 112px);
+}
+
+.map-toast--shifted-leading {
+  left: calc(50% + 112px);
 }
 
 @media (max-width: 1180px) {
-  .map-toast--shifted {
+  .map-toast--shifted,
+  .map-toast--shifted-leading {
     left: 50%;
   }
 }

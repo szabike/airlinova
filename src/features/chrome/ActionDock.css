@@ -1,14 +1,14 @@
 .action-dock-wrap {
   position: fixed;
   left: 50%;
-  bottom: 40px;
+  bottom: 38px;
   transform: translateX(-50%);
   z-index: var(--z-chrome);
   pointer-events: none;
 }
 
 .action-dock-wrap--no-ticker {
-  bottom: 16px;
+  bottom: 14px;
 }
 
 .action-dock {

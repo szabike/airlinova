@@ -3,6 +3,7 @@ import { useMapStore } from '@/state/mapStore';
 import { Button, Glass } from '@/ui';
 import { ArrowRight, CheckCircle2, Compass, X } from 'lucide-react';
 import { useEffect } from 'react';
+import './OnboardingGuide.css';
 
 interface StepSpec {
   title: string;
@@ -52,6 +53,7 @@ export function OnboardingGuide() {
   const advanceWeek = useGameStore((s) => s.advanceWeek);
 
   const homeAirportId = useMapStore((s) => s.homeAirportId);
+  const inspectorSide = useMapStore((s) => s.inspectorSide);
   const setOverviewOpen = useMapStore((s) => s.setOverviewOpen);
   const overviewOpen = useMapStore((s) => s.overviewOpen);
 
@@ -100,17 +102,16 @@ export function OnboardingGuide() {
     }
   };
 
+  const sideClass =
+    inspectorSide === 'leading'
+      ? 'onboarding-guide-wrap--trailing'
+      : 'onboarding-guide-wrap--leading';
+
   return (
     <div
       role="region"
       aria-label="First-route onboarding guide"
-      style={{
-        position: 'fixed',
-        bottom: 108,
-        left: 20,
-        zIndex: 'var(--z-popover)' as unknown as number,
-        width: 'min(340px, calc(100vw - 32px))',
-      }}
+      className={['onboarding-guide-wrap', sideClass].join(' ')}
     >
       <Glass elevation="popover" radius="card" style={{ padding: 14 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>

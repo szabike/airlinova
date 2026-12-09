@@ -12,8 +12,9 @@
 .inspector-panel--floating {
   position: fixed;
   top: 72px;
-  bottom: 84px;
+  bottom: var(--chrome-bottom-clearance, 102px);
   height: auto;
+  max-width: min(520px, calc(100vw - 212px));
   z-index: var(--z-inspector);
 }
 
@@ -94,6 +95,12 @@
 .inspector-resize-handle:hover::after,
 .inspector-resize-handle:focus-visible::after {
   background: var(--tint);
+}
+
+@media (max-width: 1180px) {
+  .inspector-panel--floating {
+    max-width: min(520px, calc(100vw - 92px));
+  }
 }
 
 @media (max-width: 767px) {

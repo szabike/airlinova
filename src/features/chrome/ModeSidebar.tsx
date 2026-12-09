@@ -111,15 +111,8 @@ export function ModeSidebar({ world }: ModeSidebarProps) {
   const toggleUiHidden = useMapStore((s) => s.toggleUiHidden);
   const homeAirportId = useMapStore((s) => s.homeAirportId);
   const requestCamera = useMapStore((s) => s.requestCamera);
-  const inspectorOpen = useMapStore((s) => s.inspectorOpen);
   const inspectorSide = useMapStore((s) => s.inspectorSide);
   const setInspectorOpen = useMapStore((s) => s.setInspectorOpen);
-  const routePlannerOpen = useGameStore((s) => s.routePlanner.open);
-  const selectedRouteId = useGameStore((s) => s.selectedRouteId);
-  const fleetInspectorOpen = useGameStore((s) => s.fleetInspectorOpen);
-  const competitionInspectorOpen = useGameStore((s) => s.competitionInspectorOpen);
-  const advisorInspectorOpen = useGameStore((s) => s.advisorInspectorOpen);
-  const demandInspectorOpen = useGameStore((s) => s.demandInspectorOpen);
   const advisorTipsCount = useGameStore((s) => s.advisorTips.length);
   const hasLiquidation = useGameStore((s) => (s.game?.liquidationOffers.length ?? 0) > 0);
   const setFleetInspectorOpen = useGameStore((s) => s.setFleetInspectorOpen);
@@ -170,15 +163,9 @@ export function ModeSidebar({ world }: ModeSidebarProps) {
     });
   };
 
-  const anyInspectorOpen =
-    inspectorOpen ||
-    routePlannerOpen ||
-    fleetInspectorOpen ||
-    competitionInspectorOpen ||
-    advisorInspectorOpen ||
-    demandInspectorOpen ||
-    Boolean(selectedRouteId);
-  const shifted = anyInspectorOpen && inspectorSide === 'trailing';
+  // Dock the Lenses rail on the opposite edge of the floating Inspector so they never collide
+  const railSideClass =
+    inspectorSide === 'leading' ? 'mode-rail-stack--trailing' : 'mode-rail-stack--leading';
 
   const closeOtherInspectors = () => {
     setInspectorOpen(false);
@@ -211,11 +198,7 @@ export function ModeSidebar({ world }: ModeSidebarProps) {
   };
 
   return (
-    <div
-      className={['mode-rail-stack', shifted ? 'mode-rail-stack--shifted' : '']
-        .filter(Boolean)
-        .join(' ')}
-    >
+    <div className={['mode-rail-stack', railSideClass].join(' ')}>
       <Sidebar
         ariaLabel="Map lenses"
         sections={lensSections}
