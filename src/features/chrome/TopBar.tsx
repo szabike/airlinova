@@ -15,7 +15,6 @@ import {
   Menu,
   Palette,
   Pause,
-  Plane,
   Play,
   PlusCircle,
   Search,
@@ -111,13 +110,14 @@ export function TopBar({ world, onNavigateStyleGuide }: TopBarProps) {
                 aria-label={`${player?.name ?? 'Airlinova'} menu`}
                 onClick={() => setMenuOpen((v) => !v)}
               >
-                <span
+                <img
+                  src="/icon.svg"
+                  alt=""
+                  width={26}
+                  height={26}
                   className="topbar__brand-mark"
-                  style={{ background: player?.livery ?? 'var(--tint-fill)' }}
                   aria-hidden="true"
-                >
-                  <Plane size={15} strokeWidth={2} />
-                </span>
+                />
                 <span className="topbar__brand-name">{player?.name ?? 'Airlinova'}</span>
                 <Menu
                   size={14}

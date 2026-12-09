@@ -1,6 +1,8 @@
 <div align="center">
 
-# ✈️ Airlinova
+<img src="docs/branding/airlinova-logo.svg" alt="Airlinova logo" width="88" height="88" />
+
+# Airlinova
 
 **A local-first, globe-first global airline management strategy game built for the browser.**
 

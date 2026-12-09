@@ -21,7 +21,6 @@ import {
   Info,
   Layers,
   Lightbulb,
-  Plane,
   Plus,
   RotateCcw,
   SlidersHorizontal,
@@ -162,9 +161,14 @@ export function StyleGuidePage({ onBackToMap }: { onBackToMap?: () => void } = {
       <div className="sg-topbar-wrap">
         <Glass elevation="chrome" radius="inspector" className="sg-topbar">
           <div className="sg-brand">
-            <span className="sg-brand-mark" aria-hidden="true">
-              <Plane size={16} strokeWidth={1.9} />
-            </span>
+            <img
+              src="/icon.svg"
+              alt=""
+              width={30}
+              height={30}
+              className="sg-brand-mark"
+              aria-hidden="true"
+            />
             <div>
               <div className="t-headline">Airlinova Design System</div>
               <div className="t-caption">Phase 0 Foundations · /styleguide</div>

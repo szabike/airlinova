@@ -1,7 +1,103 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#0071e3" />
-  <path
-    d="M256 88c14.4 0 23.2 20.8 23.2 46.4v57.6l124.8 70.4v28.8l-124.8-32v78.4l53.6 30.4v24L256 372.8l-76.8 19.2v-24l53.6-30.4v-78.4l-124.8 32v-28.8l124.8-70.4v-57.6C232.8 108.8 241.6 88 256 88Z"
-    fill="#ffffff"
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <!-- Deep obsidian backdrop -->
+    <radialGradient id="bg-grad" cx="35%" cy="30%" r="78%">
+      <stop offset="0%" stop-color="#0D1628" />
+      <stop offset="65%" stop-color="#070B14" />
+      <stop offset="100%" stop-color="#04070D" />
+    </radialGradient>
+
+    <!-- Matte dark obsidian globe surface -->
+    <radialGradient id="sphere-grad" cx="34%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#2A3548" />
+      <stop offset="45%" stop-color="#141C2B" />
+      <stop offset="82%" stop-color="#0B101C" />
+      <stop offset="100%" stop-color="#192336" />
+    </radialGradient>
+
+    <!-- Electric-blue atmospheric horizon rim -->
+    <linearGradient id="rim-grad" x1="88" y1="340" x2="360" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0088FF" stop-opacity="0" />
+      <stop offset="28%" stop-color="#0088FF" stop-opacity="0.85" />
+      <stop offset="62%" stop-color="#56CCF2" stop-opacity="1" />
+      <stop offset="88%" stop-color="#0088FF" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#0088FF" stop-opacity="0" />
+    </linearGradient>
+
+    <!-- Great-circle flight arc gradient (cyan tail -> crisp white tip) -->
+    <linearGradient id="arc-grad" x1="126" y1="330" x2="342" y2="180" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.05" />
+      <stop offset="30%" stop-color="#38BDF8" stop-opacity="0.55" />
+      <stop offset="68%" stop-color="#BAE6FD" stop-opacity="0.95" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="1" />
+    </linearGradient>
+
+    <!-- Soft atmospheric glow -->
+    <filter id="rim-glow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="10" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+
+    <filter id="arc-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4.5" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- App icon squircle background -->
+  <rect width="512" height="512" rx="112" fill="url(#bg-grad)" />
+
+  <!-- Subtle outer atmospheric halo behind upper-left horizon -->
+  <circle
+    cx="256"
+    cy="256"
+    r="168"
+    stroke="url(#rim-grad)"
+    stroke-width="14"
+    opacity="0.32"
+    filter="url(#rim-glow)"
   />
+
+  <!-- Dark obsidian 3D globe sphere -->
+  <circle cx="256" cy="256" r="168" fill="url(#sphere-grad)" />
+
+  <!-- Subtle lower-right edge definition -->
+  <circle
+    cx="256"
+    cy="256"
+    r="167.25"
+    stroke="#FFFFFF"
+    stroke-opacity="0.07"
+    stroke-width="1.5"
+  />
+
+  <!-- Crisp electric-blue atmospheric horizon rim -->
+  <path
+    d="M 106.3 332.3 A 168 168 0 0 1 384.7 148"
+    stroke="url(#rim-grad)"
+    stroke-width="5.5"
+    stroke-linecap="round"
+    filter="url(#rim-glow)"
+  />
+
+  <!-- Sweeping great-circle flight arc (tapered ribbon) -->
+  <path
+    d="M 134 294 C 118 338, 174 342, 240 296 C 282 267, 315 228, 338 190 L 327 183 C 304 221, 272 259, 232 288 C 172 332, 125 330, 134 294 Z"
+    fill="url(#arc-grad)"
+    filter="url(#arc-glow)"
+  />
+
+  <!-- Faceted delta-wing flight marker (aligned to arc tangent) -->
+  <g transform="translate(348 162) rotate(31.2)">
+    <!-- Bright left/top facet -->
+    <path d="M 0 -28 L -21 20 L 0 10 Z" fill="#FFFFFF" />
+    <!-- Shaded right/bottom facet -->
+    <path d="M 0 -28 L 21 20 L 0 10 Z" fill="#CBD5E1" />
+  </g>
 </svg>
