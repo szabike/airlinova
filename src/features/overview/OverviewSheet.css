@@ -1,0 +1,78 @@
+.ov-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ov-advisor {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-control-lg);
+  background: var(--tint-soft);
+  border: 0.5px solid color-mix(in oklab, var(--tint) 32%, transparent);
+}
+
+.ov-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 767px) {
+  .ov-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ov-kpi-tile {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ov-kpi-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ov-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 820px) {
+  .ov-grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.ov-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.75rem;
+}
+
+.ov-table th,
+.ov-table td {
+  padding: 6px 4px;
+  border-bottom: 0.5px solid var(--separator);
+  text-align: left;
+}
+
+.ov-table th:not(:first-child),
+.ov-table td:not(:first-child) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ov-table tr:last-child td {
+  border-bottom: none;
+  font-weight: 600;
+}

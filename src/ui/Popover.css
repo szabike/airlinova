@@ -1,0 +1,15 @@
+.popover-anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.popover-panel {
+  position: fixed;
+  z-index: var(--z-popover);
+  min-width: 240px;
+  max-width: min(360px, calc(100vw - 24px));
+}
+
+.popover-content {
+  padding: var(--space-4);
+}

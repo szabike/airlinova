@@ -1,0 +1,120 @@
+.inspector-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: min(320px, 100%);
+  max-width: min(520px, 100%);
+  overflow: hidden;
+  border-radius: var(--radius-inspector);
+}
+
+.inspector-panel--floating {
+  position: fixed;
+  top: 72px;
+  bottom: 84px;
+  height: auto;
+  z-index: var(--z-inspector);
+}
+
+.inspector-panel--trailing {
+  right: 12px;
+}
+
+.inspector-panel--leading {
+  left: 12px;
+}
+
+.inspector-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-4) var(--space-3);
+  border-bottom: 0.5px solid var(--separator);
+}
+
+.inspector-header__titles {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.inspector-header__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+
+.inspector-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: var(--space-4);
+}
+
+.inspector-footer {
+  padding: var(--space-3) var(--space-4);
+  border-top: 0.5px solid var(--separator);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.inspector-resize-handle {
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  width: 8px;
+  cursor: col-resize;
+  z-index: 4;
+}
+
+.inspector-resize-handle--trailing {
+  left: 0;
+}
+
+.inspector-resize-handle--leading {
+  right: 0;
+}
+
+.inspector-resize-handle::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 3px;
+  transform: translateY(-50%);
+  width: 2px;
+  height: 36px;
+  border-radius: var(--radius-capsule);
+  background: transparent;
+  transition: background-color 140ms ease;
+}
+
+.inspector-resize-handle:hover::after,
+.inspector-resize-handle:focus-visible::after {
+  background: var(--tint);
+}
+
+@media (max-width: 767px) {
+  .inspector-panel {
+    width: 100% !important;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .inspector-panel--floating {
+    left: 8px;
+    right: 8px;
+    top: auto;
+    bottom: 68px;
+    width: auto !important;
+    min-width: 0;
+    max-width: none;
+    height: 52dvh;
+  }
+
+  .inspector-resize-handle {
+    display: none;
+  }
+}

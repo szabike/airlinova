@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Production build & Vite cache
+dist/
+.vite/
+
+# Local verification screenshots & raw downloaded CSV cache
+artifacts/
+scripts/raw/
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Local environment overrides
+.env
+.env.local
+.env.*.local

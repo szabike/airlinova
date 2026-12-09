@@ -1,0 +1,123 @@
+.sheet-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-sheet-scrim);
+  background: var(--scrim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6);
+}
+
+.sheet-shell {
+  position: relative;
+  z-index: var(--z-sheet);
+  width: 100%;
+  max-height: min(760px, calc(100dvh - 48px));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--radius-sheet);
+}
+
+.sheet-shell--medium {
+  max-width: 640px;
+}
+
+.sheet-shell--large {
+  max-width: 1100px;
+}
+
+@media (min-width: 768px) {
+  .sheet-shell--large {
+    height: min(740px, calc(100dvh - 56px));
+  }
+}
+
+.sheet-grabber-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 8px 0 2px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.sheet-grabber-wrap:active {
+  cursor: grabbing;
+}
+
+.sheet-grabber {
+  width: 36px;
+  height: 4px;
+  border-radius: var(--radius-capsule);
+  background: var(--label-3);
+}
+
+.sheet-header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 10px var(--space-5) var(--space-3);
+  border-bottom: 0.5px solid var(--separator);
+}
+
+.sheet-header__leading {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-2);
+}
+
+.sheet-header__center {
+  text-align: center;
+  min-width: 0;
+}
+
+.sheet-header__trailing {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.sheet-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: var(--space-5);
+}
+
+.sheet-footer {
+  padding: var(--space-3) var(--space-5);
+  border-top: 0.5px solid var(--separator);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.sheet-unsaved-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 10px var(--space-5);
+  background: var(--warn-soft);
+  border-bottom: 0.5px solid color-mix(in oklab, var(--warn) 35%, transparent);
+  color: var(--label);
+}
+
+/* Mobile bottom-sheet presentation */
+@media (max-width: 767px) {
+  .sheet-scrim {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .sheet-shell {
+    max-width: 100%;
+    max-height: 92dvh;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+}

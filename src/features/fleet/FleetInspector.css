@@ -1,0 +1,63 @@
+.flt-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.flt-ac-card {
+  padding: 10px 12px;
+  border-radius: var(--radius-control-lg);
+  background: var(--surface-2);
+  border: 1px solid var(--separator);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.flt-ac-card--selected {
+  border-color: var(--tint);
+  background: var(--tint-soft);
+}
+
+.flt-ac-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+}
+
+.flt-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: var(--radius-capsule);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: capitalize;
+  background: var(--fill-3);
+  color: var(--label);
+}
+
+.flt-status-pill--active {
+  background: var(--profit-soft);
+  color: var(--profit-text);
+}
+
+.flt-status-pill--warn {
+  background: var(--warn-soft);
+  color: var(--warn-text);
+}
+
+.flt-cabin-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.flt-cabin-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}

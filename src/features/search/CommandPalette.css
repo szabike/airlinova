@@ -1,0 +1,121 @@
+.palette-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-sheet-scrim);
+  background: var(--scrim);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: min(12vh, 96px) 16px 24px;
+}
+
+.palette-shell {
+  width: 100%;
+  max-width: 600px;
+  max-height: min(560px, calc(100dvh - 120px));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--radius-inspector);
+}
+
+.palette-input-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 0.5px solid var(--separator);
+}
+
+.palette-input {
+  flex: 1 1 auto;
+  border: 0;
+  background: transparent;
+  outline: none;
+  font-size: 0.9375rem;
+  color: var(--label);
+}
+
+.palette-input::placeholder {
+  color: var(--label-3);
+}
+
+.palette-scopes {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-bottom: 0.5px solid var(--separator);
+}
+
+.palette-results {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.palette-group-label {
+  padding: 6px 10px 4px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--label-2);
+}
+
+.palette-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: var(--radius-control);
+  text-align: left;
+  color: var(--label);
+}
+
+.palette-row[aria-selected="true"],
+.palette-row:hover {
+  background: var(--tint-soft);
+  color: var(--tint-text);
+}
+
+.palette-row__left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.palette-row__title {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.palette-row__sub {
+  font-size: 0.75rem;
+  color: var(--label-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.palette-row[aria-selected="true"] .palette-row__sub {
+  color: var(--tint-text);
+  opacity: 0.85;
+}
+
+.palette-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  border-top: 0.5px solid var(--separator);
+  font-size: 0.75rem;
+  color: var(--label-2);
+}

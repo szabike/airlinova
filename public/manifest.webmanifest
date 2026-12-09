@@ -1,0 +1,17 @@
+{
+  "name": "Airlinova — Airline Map Strategy",
+  "short_name": "Airlinova",
+  "description": "Local-first airline management strategy game on a full-bleed interactive globe.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#0071e3",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

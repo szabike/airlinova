@@ -1,0 +1,118 @@
+/* ============================================================================
+ * Meridian Typography System — Apple HIG Scale + Size-Specific Tracking
+ * ============================================================================
+ * Never bundles SF Pro. Uses native Apple system stack with self-hosted Inter
+ * Variable as the fallback on Windows/Linux. Data text floor: 12px.
+ */
+
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter Variable",
+    Inter, system-ui, sans-serif;
+  --font-mono: "SF Mono", ui-monospace, "Cascadia Mono", "JetBrains Mono", monospace;
+
+  /* Verified macOS SF Pro size→tracking lookup (1/1000 em) */
+  --tracking-11: 0.006em;
+  --tracking-12: 0em;
+  --tracking-13: -0.006em;
+  --tracking-15: -0.016em;
+  --tracking-17: -0.026em;
+  --tracking-22: -0.012em;
+  --tracking-28: -0.02em;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 0.8125rem; /* 13px desktop Body */
+  line-height: 1.23;
+  letter-spacing: var(--tracking-13);
+  color: var(--label);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Touch viewports shift up to iOS HIG scale */
+@media (max-width: 767px) {
+  body {
+    font-size: 0.9375rem; /* 15px comfortable mobile body */
+    line-height: 1.33;
+  }
+}
+
+.t-large-title {
+  font-size: 1.625rem; /* 26px */
+  line-height: 2rem; /* 32px */
+  font-weight: 700;
+  letter-spacing: var(--tracking-28);
+}
+
+.t-title-1 {
+  font-size: 1.375rem; /* 22px */
+  line-height: 1.625rem; /* 26px */
+  font-weight: 600;
+  letter-spacing: var(--tracking-22);
+}
+
+.t-title-2 {
+  font-size: 1.0625rem; /* 17px */
+  line-height: 1.375rem; /* 22px */
+  font-weight: 600;
+  letter-spacing: var(--tracking-17);
+}
+
+.t-headline {
+  font-size: 0.8125rem; /* 13px */
+  line-height: 1rem; /* 16px */
+  font-weight: 600;
+  letter-spacing: var(--tracking-13);
+}
+
+.t-body {
+  font-size: 0.8125rem; /* 13px */
+  line-height: 1.125rem; /* 18px */
+  font-weight: 400;
+  letter-spacing: var(--tracking-13);
+}
+
+.t-callout {
+  font-size: 0.75rem; /* 12px — data floor */
+  line-height: 0.9375rem; /* 15px */
+  font-weight: 500;
+  letter-spacing: var(--tracking-12);
+}
+
+.t-caption {
+  font-size: 0.75rem; /* 12px for readable labels */
+  line-height: 1rem; /* 16px */
+  font-weight: 400;
+  letter-spacing: var(--tracking-12);
+  color: var(--label-2);
+}
+
+/* Decorative / non-critical captions only (absolute 11px floor) */
+.t-micro {
+  font-size: 0.6875rem; /* 11px */
+  line-height: 0.875rem; /* 14px */
+  font-weight: 500;
+  letter-spacing: var(--tracking-11);
+  color: var(--label-2);
+}
+
+.t-mono {
+  font-family: var(--font-mono);
+  font-size: 0.75rem; /* 12px */
+  line-height: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.t-num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "cv11" 1, "ss03" 1;
+}
+
+/* Vibrancy lift on translucent glass surfaces */
+.glass-text-secondary {
+  color: var(--label-2);
+  font-weight: 500;
+}

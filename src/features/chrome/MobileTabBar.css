@@ -1,0 +1,40 @@
+.mobile-tabbar-wrap {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .mobile-tabbar-wrap {
+    display: block;
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    z-index: var(--z-chrome);
+  }
+
+  .mobile-tabbar {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding: 4px;
+    gap: 2px;
+  }
+
+  .mobile-tabbar__btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 46px;
+    border-radius: var(--radius-control-lg);
+    color: var(--label-2);
+    font-size: 0.75rem; /* 12px floor */
+    font-weight: 500;
+  }
+
+  .mobile-tabbar__btn[aria-current="page"] {
+    background: var(--tint-soft);
+    color: var(--tint-text);
+    font-weight: 600;
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "generatedAt": "2026-12-09T16:59:52.122Z",
+  "ruleset": "2026.1",
+  "counts": {
+    "airports": 4009,
+    "metros": 2496,
+    "countries": 233,
+    "aircraftTypes": 64
+  },
+  "sources": [
+    {
+      "name": "OurAirports (airports, runways, countries)",
+      "license": "Public Domain (CC0)",
+      "url": "https://ourairports.com/data/"
+    },
+    {
+      "name": "World Bank Open Data (GDP per capita reference)",
+      "license": "CC BY 4.0",
+      "url": "https://data.worldbank.org/"
+    },
+    {
+      "name": "OpenStreetMap / OpenFreeMap (Phase 1 map tiles)",
+      "license": "ODbL 1.0",
+      "url": "https://www.openstreetmap.org/copyright"
+    }
+  ]
+}

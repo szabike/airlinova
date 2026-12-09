@@ -1,0 +1,73 @@
+.action-dock-wrap {
+  position: fixed;
+  left: 50%;
+  bottom: 40px;
+  transform: translateX(-50%);
+  z-index: var(--z-chrome);
+  pointer-events: none;
+}
+
+.action-dock-wrap--no-ticker {
+  bottom: 16px;
+}
+
+.action-dock {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 6px;
+}
+
+.action-dock__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 44px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: var(--radius-capsule);
+  color: var(--label);
+  font-size: 0.75rem; /* 12px */
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 110ms ease, color 110ms ease, transform 90ms ease;
+}
+
+.action-dock__btn:hover {
+  background: var(--fill-4);
+}
+
+.action-dock__btn:active {
+  background: var(--fill-3);
+  transform: scale(0.97);
+}
+
+.action-dock__btn--primary {
+  background: var(--tint-soft);
+  color: var(--tint-text);
+  font-weight: 600;
+}
+
+.action-dock__btn--primary:hover {
+  background: color-mix(in oklab, var(--tint) 22%, transparent);
+}
+
+@media (max-width: 1120px) {
+  .action-dock__label {
+    display: none;
+  }
+
+  .action-dock__btn {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+}
+
+@media (max-width: 767px) {
+  .action-dock-wrap {
+    display: none;
+  }
+}

@@ -1,0 +1,136 @@
+/* ============================================================================
+ * Meridian Liquid Glass Material & Utility Surfaces
+ * ============================================================================
+ * Functional layer ONLY (toolbars, sidebars, sheets, popovers, inspectors).
+ * Content layer (maps, charts, tables) stays solid/opaque.
+ * Never nest backdrop-filter surfaces: nested containers degrade to --surface-2.
+ */
+
+.glass {
+  position: relative;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  border: 0.5px solid var(--glass-border);
+  box-shadow: var(--shadow-chrome);
+}
+
+.glass--subtle {
+  background: var(--glass-bg-subtle);
+}
+
+/* Clear glass: ONLY over rich media/map imagery; includes 35%+ dark dimming layer */
+.glass--clear {
+  background: var(--clear-dim);
+  color: #ffffff;
+  --label: #ffffff;
+  --label-2: rgb(255 255 255 / 0.84);
+  --label-3: rgb(255 255 255 / 0.62);
+  --glass-border: rgb(255 255 255 / 0.24);
+  --glass-rim: rgb(255 255 255 / 0.38);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  border: 0.5px solid var(--glass-border);
+  box-shadow: var(--shadow-chrome);
+}
+
+.glass--popover {
+  box-shadow: var(--shadow-popover);
+}
+
+.glass--sheet {
+  background: color-mix(in oklab, var(--bg-elevated) 86%, transparent);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  backdrop-filter: blur(28px) saturate(190%);
+  box-shadow: var(--shadow-sheet);
+}
+
+/* Nested surface inside glass -> solid --surface-2, NO nested backdrop-filter */
+.glass-nested {
+  background: var(--surface-2);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 0.5px solid var(--separator);
+  box-shadow: none;
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .glass,
+  .glass--subtle {
+    background: var(--bg-elevated);
+  }
+  .glass--clear {
+    background: rgb(16 20 28 / 0.88);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root:not([data-reduce-glass="false"]) .glass,
+  :root:not([data-reduce-glass="false"]) .glass--subtle {
+    background: var(--bg-elevated);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  :root:not([data-reduce-glass="false"]) .glass--clear {
+    background: rgb(16 20 28 / 0.92);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+:root[data-reduce-glass="true"] .glass,
+:root[data-reduce-glass="true"] .glass--subtle,
+:root[data-reduce-glass="true"] .glass--sheet,
+:root[data-contrast="more"] .glass,
+:root[data-contrast="more"] .glass--subtle,
+:root[data-contrast="more"] .glass--sheet {
+  background: var(--bg-elevated);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+:root[data-reduce-glass="true"] .glass--clear,
+:root[data-contrast="more"] .glass--clear {
+  background: rgb(14 18 26 / 0.94);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Hairline divider (0.5px on HiDPI) */
+.hairline-t {
+  border-top: 0.5px solid var(--separator);
+}
+.hairline-b {
+  border-bottom: 0.5px solid var(--separator);
+}
+.hairline-l {
+  border-left: 0.5px solid var(--separator);
+}
+.hairline-r {
+  border-right: 0.5px solid var(--separator);
+}
+
+/* Scroll-edge soft fade under sticky headers/footers */
+.scroll-edge-mask {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 12px,
+    #000 calc(100% - 12px),
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 12px,
+    #000 calc(100% - 12px),
+    transparent 100%
+  );
+}
+
+/* Content card (content layer — never glass) */
+.content-card {
+  background: var(--bg-elevated);
+  border: 0.5px solid var(--separator);
+  border-radius: var(--radius-card);
+}

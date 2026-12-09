@@ -1,0 +1,74 @@
+.map-shell-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  z-index: var(--z-map);
+  background: var(--bg);
+  transition: transform 280ms ease, filter 280ms ease;
+}
+
+/* Modal sheet push-back (Apple HIG: dim to focus) */
+:root[data-sheet-open="true"] .map-shell-canvas {
+  transform: scale(0.985);
+  filter: brightness(0.92);
+}
+
+:root[data-reduced-motion="true"][data-sheet-open="true"] .map-shell-canvas {
+  transform: none;
+}
+
+.map-shell-canvas .maplibregl-canvas {
+  outline: none;
+}
+
+/* Fixed, unobtrusive attribution anchored above ticker (Apple Maps HIG) */
+.map-attribution {
+  position: fixed;
+  left: 12px;
+  bottom: 36px;
+  z-index: 40;
+  padding: 3px 8px;
+  border-radius: var(--radius-capsule);
+  background: color-mix(in oklab, var(--bg-elevated) 78%, transparent);
+  border: 0.5px solid var(--separator);
+  color: var(--label-2);
+  font-size: 0.6875rem; /* 11px decorative attribution */
+  line-height: 1.2;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  pointer-events: auto;
+}
+
+.map-attribution a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.map-attribution a:hover {
+  text-decoration: underline;
+  color: var(--label);
+}
+
+.map-attribution--no-ticker {
+  bottom: 12px;
+}
+
+@media (max-width: 767px) {
+  .map-attribution {
+    bottom: 72px;
+    left: 8px;
+  }
+}
+
+.map-perf-hud {
+  position: fixed;
+  left: 12px;
+  bottom: 64px;
+  z-index: var(--z-chrome);
+  padding: 5px 10px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--label);
+  pointer-events: none;
+}
