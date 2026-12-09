@@ -65,13 +65,10 @@
 }
 
 .topbar__brand-mark {
-  width: 26px;
-  height: 26px;
-  border-radius: 7px;
+  width: 28px;
+  height: 28px;
   display: block;
-  object-fit: cover;
-  box-shadow: 0 0 0 0.5px color-mix(in oklab, var(--label) 16%, transparent), 0 1px 2px
-    rgb(0 0 0 / 0.24);
+  object-fit: contain;
   flex-shrink: 0;
 }
 

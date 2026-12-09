@@ -164,8 +164,8 @@ export function StyleGuidePage({ onBackToMap }: { onBackToMap?: () => void } = {
             <img
               src="/icon.svg"
               alt=""
-              width={30}
-              height={30}
+              width={32}
+              height={32}
               className="sg-brand-mark"
               aria-hidden="true"
             />

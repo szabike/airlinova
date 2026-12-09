@@ -40,13 +40,10 @@
 }
 
 .sg-brand-mark {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
+  width: 32px;
+  height: 32px;
   display: block;
-  object-fit: cover;
-  box-shadow: 0 0 0 0.5px color-mix(in oklab, var(--label) 16%, transparent), 0 1px 3px
-    rgb(0 0 0 / 0.24);
+  object-fit: contain;
   flex-shrink: 0;
 }
 

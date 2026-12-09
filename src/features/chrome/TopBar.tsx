@@ -113,8 +113,8 @@ export function TopBar({ world, onNavigateStyleGuide }: TopBarProps) {
                 <img
                   src="/icon.svg"
                   alt=""
-                  width={26}
-                  height={26}
+                  width={28}
+                  height={28}
                   className="topbar__brand-mark"
                   aria-hidden="true"
                 />

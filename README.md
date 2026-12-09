@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/branding/airlinova-logo.svg" alt="Airlinova logo" width="88" height="88" />
+<img src="public/icon.svg" alt="Airlinova logo" width="88" height="88" />
 
 # Airlinova
 
