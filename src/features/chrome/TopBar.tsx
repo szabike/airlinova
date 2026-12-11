@@ -11,6 +11,7 @@ import {
   Compass,
   FileBarChart2,
   FolderOpen,
+  Home,
   MapPin,
   Menu,
   Palette,
@@ -27,6 +28,8 @@ import './TopBar.css';
 interface TopBarProps {
   world: WorldDataset | null;
   onNavigateStyleGuide: () => void;
+  onNavigateNewGame: () => void;
+  onNavigateHome: () => void;
 }
 
 const NEWS_FILTERS = [
@@ -35,7 +38,12 @@ const NEWS_FILTERS = [
   { value: 'critical' as const, label: 'Critical' },
 ];
 
-export function TopBar({ world, onNavigateStyleGuide }: TopBarProps) {
+export function TopBar({
+  world,
+  onNavigateStyleGuide,
+  onNavigateNewGame,
+  onNavigateHome,
+}: TopBarProps) {
   const setCommandPaletteOpen = useMapStore((s) => s.setCommandPaletteOpen);
   const setOverviewOpen = useMapStore((s) => s.setOverviewOpen);
   const setSettingsOpen = useMapStore((s) => s.setSettingsOpen);
@@ -51,7 +59,6 @@ export function TopBar({ world, onNavigateStyleGuide }: TopBarProps) {
   const autoAdvance = useGameStore((s) => s.autoAdvance);
   const advanceWeek = useGameStore((s) => s.advanceWeek);
   const setAutoAdvance = useGameStore((s) => s.setAutoAdvance);
-  const setNewGameOpen = useGameStore((s) => s.setNewGameOpen);
   const setWeeklyReportOpen = useGameStore((s) => s.setWeeklyReportOpen);
   const setSaveLoadOpen = useGameStore((s) => s.setSaveLoadOpen);
   const setHandbookOpen = useGameStore((s) => s.setHandbookOpen);
@@ -142,12 +149,25 @@ export function TopBar({ world, onNavigateStyleGuide }: TopBarProps) {
                 className="topbar-menu-item"
                 onClick={() => {
                   setMenuOpen(false);
-                  setNewGameOpen(true);
+                  onNavigateNewGame();
                 }}
               >
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                   <PlusCircle size={14} strokeWidth={1.75} aria-hidden="true" />
-                  New Airline…
+                  New Game
+                </span>
+              </button>
+              <button
+                type="button"
+                className="topbar-menu-item"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onNavigateHome();
+                }}
+              >
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <Home size={14} strokeWidth={1.75} aria-hidden="true" />
+                  Homepage
                 </span>
               </button>
               <button

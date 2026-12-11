@@ -40,6 +40,8 @@ const MapView = lazy(() => import('@/map/MapView').then((m) => ({ default: m.Map
 
 interface MapShellPageProps {
   onNavigateStyleGuide: () => void;
+  onNavigateNewGame: () => void;
+  onNavigateHome: () => void;
 }
 
 const LENS_KEYS: Record<string, LensId> = {
@@ -51,7 +53,11 @@ const LENS_KEYS: Record<string, LensId> = {
   '6': 'advisor',
 };
 
-export function MapShellPage({ onNavigateStyleGuide }: MapShellPageProps) {
+export function MapShellPage({
+  onNavigateStyleGuide,
+  onNavigateNewGame,
+  onNavigateHome,
+}: MapShellPageProps) {
   const [world, setWorld] = useState<WorldDataset | null>(null);
 
   const uiHidden = useMapStore((s) => s.uiHidden);
@@ -248,7 +254,12 @@ export function MapShellPage({ onNavigateStyleGuide }: MapShellPageProps) {
         style={{ '--chrome-bottom-clearance': chromeBottomClearance } as CSSProperties}
       >
         {interfaceLayers.topBar && (
-          <TopBar world={world} onNavigateStyleGuide={onNavigateStyleGuide} />
+          <TopBar
+            world={world}
+            onNavigateStyleGuide={onNavigateStyleGuide}
+            onNavigateNewGame={onNavigateNewGame}
+            onNavigateHome={onNavigateHome}
+          />
         )}
         <ModeSidebar world={world} />
         {interfaceLayers.inspector && (
