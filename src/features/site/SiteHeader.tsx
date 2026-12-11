@@ -3,7 +3,7 @@ import { Button, Glass } from '@/ui';
 import { Moon, Play, Sun } from 'lucide-react';
 import './SitePages.css';
 
-export type AppRoute = 'home' | 'aircraft' | 'create' | 'play' | 'devlog' | 'faq' | 'styleguide';
+export type AppRoute = 'home' | 'create' | 'play' | 'devlog' | 'faq' | 'styleguide';
 
 interface SiteHeaderProps {
   currentRoute: AppRoute;
@@ -57,14 +57,6 @@ export function SiteHeader({ currentRoute, onNavigate, hasSavedGame }: SiteHeade
             onClick={() => onNavigate('home')}
           >
             Home
-          </button>
-          <button
-            type="button"
-            className="site-nav__link"
-            aria-current={currentRoute === 'aircraft' ? 'page' : undefined}
-            onClick={() => onNavigate('aircraft')}
-          >
-            Aircraft
           </button>
           <button
             type="button"

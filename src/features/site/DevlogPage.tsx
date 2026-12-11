@@ -188,16 +188,7 @@ export function DevlogPage({ onNavigate, hasSavedGame }: DevlogPageProps) {
       <SiteHeader currentRoute="devlog" onNavigate={onNavigate} hasSavedGame={hasSavedGame} />
 
       <main className="site-container">
-        <div
-          className="page-head"
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'flex-end',
-            justifyContent: 'space-between',
-            gap: 14,
-          }}
-        >
+        <div className="page-head page-head--row">
           <div>
             <h1 className="page-head__title">Development Log</h1>
             <p className="page-head__sub">
@@ -209,6 +200,7 @@ export function DevlogPage({ onNavigate, hasSavedGame }: DevlogPageProps) {
             <Button
               size="sm"
               roleVariant="normal"
+              shape="capsule"
               disabled={syncState === 'loading'}
               leadingIcon={<RefreshCw size={13} aria-hidden="true" />}
               onClick={() => void loadCommits()}
@@ -219,21 +211,7 @@ export function DevlogPage({ onNavigate, hasSavedGame }: DevlogPageProps) {
               href={`${GITHUB_REPO}/commits/main`}
               target="_blank"
               rel="noreferrer"
-              className="btn btn--normal btn--sm"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                textDecoration: 'none',
-                padding: '0 12px',
-                height: 32,
-                borderRadius: 999,
-                border: '1px solid var(--border-subtle)',
-                background: 'var(--surface-2)',
-                color: 'var(--label)',
-                fontSize: 13,
-                fontWeight: 500,
-              }}
+              className="devlog-github-btn"
             >
               <GitCommitHorizontal size={14} aria-hidden="true" />
               All GitHub Commits
@@ -243,7 +221,7 @@ export function DevlogPage({ onNavigate, hasSavedGame }: DevlogPageProps) {
         </div>
 
         <div
-          className="devlog-filters"
+          className="filter-pill-row"
           role="group"
           aria-label="Filter development log"
           style={{ alignItems: 'center' }}
@@ -264,31 +242,34 @@ export function DevlogPage({ onNavigate, hasSavedGame }: DevlogPageProps) {
               ? `Live from GitHub · ${entries.length} commits`
               : syncState === 'loading'
                 ? 'Loading latest GitHub commits…'
-                : 'Offline snapshot (connect to sync live GitHub commits)'}
+                : 'Offline snapshot'}
           </span>
         </div>
 
         <div className="devlog-list">
           {visible.map((entry) => (
-            <article key={entry.id} className="content-card devlog-card">
-              <div className="devlog-card__meta">
-                <span className="devlog-card__badge">{entry.tag}</span>
-                <span>{entry.date}</span>
-                {entry.author && <span>· {entry.author}</span>}
+            <article key={entry.id} className="devlog-entry">
+              <div className="devlog-entry__meta">
+                <div className="devlog-entry__meta-left">
+                  <span className="devlog-badge">
+                    {entry.tag === 'fleet'
+                      ? 'Fleet & Routing'
+                      : entry.tag === 'simulation'
+                        ? 'Simulation'
+                        : 'UI & Design'}
+                  </span>
+                  <span className="t-caption">{entry.date}</span>
+                  {entry.author && (
+                    <span className="t-caption" style={{ color: 'var(--label-3)' }}>
+                      · {entry.author}
+                    </span>
+                  )}
+                </div>
                 <a
                   href={entry.commitUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="t-num"
-                  style={{
-                    marginLeft: 'auto',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 4,
-                    color: 'var(--tint-text)',
-                    textDecoration: 'none',
-                    fontWeight: 600,
-                  }}
+                  className="devlog-commit-link t-num"
                 >
                   <GitCommitHorizontal size={13} aria-hidden="true" />
                   {entry.commitSha}
@@ -299,14 +280,16 @@ export function DevlogPage({ onNavigate, hasSavedGame }: DevlogPageProps) {
                 {entry.title}
               </h2>
               {entry.summary && (
-                <p className="t-body" style={{ margin: 0, color: 'var(--label-2)' }}>
+                <p className="t-body" style={{ margin: '8px 0 0', color: 'var(--label-2)' }}>
                   {entry.summary}
                 </p>
               )}
               {entry.bullets.length > 0 && (
-                <ul>
+                <ul style={{ margin: '10px 0 0', paddingLeft: 18, color: 'var(--label-2)' }}>
                   {entry.bullets.map((b) => (
-                    <li key={b}>{b}</li>
+                    <li key={b} className="t-body" style={{ marginTop: 4 }}>
+                      {b}
+                    </li>
                   ))}
                 </ul>
               )}

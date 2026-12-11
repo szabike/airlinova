@@ -1,5 +1,4 @@
 import { MapShellPage } from '@/features/mapShell/MapShellPage';
-import { AircraftGuidePage } from '@/features/site/AircraftGuidePage';
 import { AirlineCreatorPage } from '@/features/site/AirlineCreatorPage';
 import { DevlogPage } from '@/features/site/DevlogPage';
 import { FaqPage } from '@/features/site/FaqPage';
@@ -16,7 +15,6 @@ const StyleGuidePage = lazy(() =>
 function routeFromPathname(pathname: string): AppRoute {
   const clean = pathname.replace(/\/+$/, '') || '/';
   if (clean === '/play') return 'play';
-  if (clean === '/aircraft') return 'aircraft';
   if (clean === '/create') return 'create';
   if (clean === '/devlog') return 'devlog';
   if (clean === '/faq') return 'faq';
@@ -28,8 +26,6 @@ function pathFromRoute(route: AppRoute): string {
   switch (route) {
     case 'home':
       return '/';
-    case 'aircraft':
-      return '/aircraft';
     case 'create':
       return '/create';
     case 'play':
@@ -92,9 +88,6 @@ export function App() {
           hasSavedGame={hasSavedGame}
           savedAirlineLabel={savedAirlineLabel}
         />
-      )}
-      {route === 'aircraft' && (
-        <AircraftGuidePage onNavigate={navigate} hasSavedGame={hasSavedGame} />
       )}
       {route === 'devlog' && <DevlogPage onNavigate={navigate} hasSavedGame={hasSavedGame} />}
       {route === 'faq' && <FaqPage onNavigate={navigate} hasSavedGame={hasSavedGame} />}
