@@ -73,7 +73,7 @@ const FAQ_ITEMS: readonly FaqItem[] = [
     category: 'customization',
     question: 'Where do I customize aircraft cabins and my airline livery?',
     answer:
-      'For per-aircraft seating (Economy / Premium / Business / First + 1-click presets), open the Operations lens (Fleet Inspector), click any aircraft, and press "Configure cabin". For fleet-wide paintwork, click Marketing in the bottom Action Dock and switch to the "Livery Studio" tab (or design it right in the Airline Creator before launching).',
+      'For per-aircraft seating (Economy / Premium / Business / First + 1-click presets), open the Operations lens (Fleet Inspector), click any aircraft, and press "Configure cabin". The full Livery Studio is currently under development and temporarily disabled.',
   },
   {
     id: 'local-saves',

@@ -1,18 +1,10 @@
 import { START, TIME } from '@/data/balance';
 import { loadWorldDataset } from '@/data/worldLoader';
 import type { WorldDataset } from '@/data/worldLoader';
-import type { Difficulty, GameEra, LiveryDesign } from '@/sim/types';
+import type { Difficulty, GameEra } from '@/sim/types';
 import { useGameStore } from '@/state/gameStore';
 import { useMapStore } from '@/state/mapStore';
-import {
-  Button,
-  LIVERY_SWATCHES,
-  LIVERY_TEMPLATES,
-  LiveryAircraftSvg,
-  SegmentedControl,
-  TailBadge,
-  defaultLiveryDesign,
-} from '@/ui';
+import { Button, SegmentedControl } from '@/ui';
 import { formatInt, formatMoneyCompact } from '@/ui/format';
 import { ArrowLeft, Dices, MapPin, PlaneTakeoff, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -35,6 +27,15 @@ const DIFFICULTIES: { id: Difficulty; label: string }[] = [
 
 const RIVAL_COUNTS = [5, 15, 25, 40, 60] as const;
 
+const LIVERY_COLORS = [
+  { name: 'Cobalt', hex: '#0071E3' },
+  { name: 'Crimson', hex: '#D41F27' },
+  { name: 'Emerald', hex: '#0D7C3E' },
+  { name: 'Amber', hex: '#D97706' },
+  { name: 'Indigo', hex: '#6366F1' },
+  { name: 'Obsidian', hex: '#1C1C1E' },
+] as const;
+
 const ERA_OPTIONS = [
   { value: 'classic' as const, label: 'Classic (2026)' },
   { value: 'historical' as const, label: 'Historical (1950–2050)' },
@@ -42,12 +43,12 @@ const ERA_OPTIONS = [
 
 export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorPageProps) {
   const startNewGame = useGameStore((s) => s.startNewGame);
-  const applyOrder = useGameStore((s) => s.applyOrder);
   const requestCamera = useMapStore((s) => s.requestCamera);
   const showToast = useMapStore((s) => s.showToast);
 
   const [world, setWorld] = useState<WorldDataset | null>(null);
   const [airlineName, setAirlineName] = useState('Airlinova');
+  const [livery, setLivery] = useState<string>('#0071E3');
   const [homeHub, setHomeHub] = useState('VIE');
   const [hubQuery, setHubQuery] = useState('');
   const [era, setEra] = useState<GameEra>('classic');
@@ -56,7 +57,6 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
   const [rivalsCount, setRivalsCount] = useState<number>(25);
   const [seed, setSeed] = useState(() => Math.floor(100_000 + Math.random() * 899_999));
   const [sandbox, setSandbox] = useState(false);
-  const [design, setDesign] = useState<LiveryDesign>(() => defaultLiveryDesign('#0071E3'));
   const [launching, setLaunching] = useState(false);
 
   useEffect(() => {
@@ -105,7 +105,7 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
       const cleanName = airlineName.trim() || 'Airlinova';
       await startNewGame({
         airlineName: cleanName,
-        livery: design.primary,
+        livery,
         homeAirportId: homeHub,
         difficulty,
         seed,
@@ -114,7 +114,6 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
         era,
         startYear: era === 'historical' ? startYear : 2026,
       });
-      await applyOrder({ type: 'SET_LIVERY_DESIGN', design });
       if (selectedAirport) {
         requestCamera({
           lon: selectedAirport.lon,
@@ -129,14 +128,6 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
       setLaunching(false);
     }
   };
-
-  const colorFields: { key: keyof Omit<LiveryDesign, 'template'>; label: string }[] = [
-    { key: 'primary', label: 'Primary / Tail' },
-    { key: 'secondary', label: 'Secondary' },
-    { key: 'accent', label: 'Accent' },
-    { key: 'engineColor', label: 'Engines' },
-    { key: 'wingletColor', label: 'Winglets' },
-  ];
 
   return (
     <div className="site-page">
@@ -280,78 +271,44 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
               </div>
             </section>
 
-            {/* 3. Livery & Tail Designer */}
+            {/* 3. Brand Color (Livery Studio disabled — under development) */}
             <section className="creator-card" aria-labelledby="creator-livery">
-              <h2 id="creator-livery" className="t-title-2" style={{ margin: 0 }}>
-                3. Fleet Livery &amp; Tail
-              </h2>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                {LIVERY_TEMPLATES.map((tpl) => (
-                  <Button
-                    key={tpl.id}
-                    size="sm"
-                    roleVariant="normal"
-                    aria-pressed={design.template === tpl.id}
-                    onClick={() => setDesign((d) => ({ ...d, template: tpl.id }))}
-                  >
-                    {tpl.label}
-                  </Button>
-                ))}
-              </div>
               <div
                 style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))',
-                  gap: 10,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
                 }}
               >
-                {colorFields.map(({ key, label }) => (
-                  <div key={key} style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-                    <div
+                <h2 id="creator-livery" className="t-title-2" style={{ margin: 0 }}>
+                  3. Brand Color
+                </h2>
+                <span className="t-micro" style={{ color: 'var(--label-2)' }}>
+                  Livery Studio under development
+                </span>
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                {LIVERY_COLORS.map((c) => (
+                  <Button
+                    key={c.hex}
+                    size="sm"
+                    roleVariant="normal"
+                    aria-pressed={livery === c.hex}
+                    onClick={() => setLivery(c.hex)}
+                  >
+                    <span
+                      aria-hidden="true"
                       style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
+                        width: 10,
+                        height: 10,
+                        borderRadius: 99,
+                        background: c.hex,
+                        display: 'inline-block',
                       }}
-                    >
-                      <span className="t-caption">{label}</span>
-                      <input
-                        type="color"
-                        aria-label={`${label} color`}
-                        value={design[key]}
-                        onChange={(e) => setDesign((d) => ({ ...d, [key]: e.target.value }))}
-                        style={{
-                          width: 24,
-                          height: 22,
-                          border: '0.5px solid var(--separator)',
-                          borderRadius: 6,
-                          padding: 0,
-                          background: 'transparent',
-                          cursor: 'pointer',
-                        }}
-                      />
-                    </div>
-                    <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-                      {LIVERY_SWATCHES.slice(0, 7).map((hex) => (
-                        <button
-                          key={hex}
-                          type="button"
-                          aria-label={`Set ${label} to ${hex}`}
-                          onClick={() => setDesign((d) => ({ ...d, [key]: hex }))}
-                          style={{
-                            width: 16,
-                            height: 16,
-                            borderRadius: 99,
-                            background: hex,
-                            border:
-                              design[key].toLowerCase() === hex.toLowerCase()
-                                ? '2px solid var(--label)'
-                                : '1px solid var(--separator)',
-                          }}
-                        />
-                      ))}
-                    </div>
-                  </div>
+                    />
+                    {c.name}
+                  </Button>
                 ))}
               </div>
             </section>
@@ -482,7 +439,17 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
           {/* Right Column: Live Airline Dossier Preview */}
           <aside className="creator-card creator-sticky" aria-label="Live airline dossier">
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <TailBadge design={design} size={30} />
+              <span
+                aria-hidden="true"
+                style={{
+                  width: 30,
+                  height: 30,
+                  borderRadius: 9,
+                  background: livery,
+                  display: 'inline-block',
+                  flexShrink: 0,
+                }}
+              />
               <div>
                 <div className="t-title-2">{airlineName.trim() || 'Airlinova'}</div>
                 <div className="t-caption">
@@ -491,21 +458,6 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
                     : `Home Hub: ${homeHub}`}
                 </div>
               </div>
-            </div>
-
-            <div
-              style={{
-                padding: '10px 8px',
-                borderRadius: 12,
-                background: 'var(--surface-2)',
-                border: '0.5px solid var(--separator)',
-              }}
-            >
-              <LiveryAircraftSvg
-                design={design}
-                airlineName={airlineName.trim() || 'Airlinova'}
-                width={420}
-              />
             </div>
 
             <div>

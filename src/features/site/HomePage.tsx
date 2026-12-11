@@ -117,7 +117,7 @@ export function HomePage({ onNavigate, hasSavedGame, savedAirlineLabel }: HomePa
                 Built for deep aviation strategy, desktop-first
               </h2>
               <p className="t-body" style={{ color: 'var(--label-2)', margin: '6px 0 0' }}>
-                Custom 4-class cabins with dynamic payload range, in-app SVG Livery Studio,
+                Custom 4-class cabins with dynamic payload range, 1-stop fifth-freedom routes,
                 multi-aircraft trunk routes, and dedicated cargo operations.
               </p>
             </div>
