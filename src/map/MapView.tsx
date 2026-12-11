@@ -1,5 +1,5 @@
 import type { WorldDataset } from '@/data/worldLoader';
-import type { Airline, MapDisruption, Route } from '@/sim/types';
+import type { Aircraft, Airline, MapDisruption, Route } from '@/sim/types';
 import { useGameStore } from '@/state/gameStore';
 import { useMapStore } from '@/state/mapStore';
 import { resolveReducedMotion, useThemeStore } from '@/state/themeStore';
@@ -30,6 +30,7 @@ interface MapViewProps {
 }
 
 const EMPTY_ROUTES: Route[] = [];
+const EMPTY_FLEET: Aircraft[] = [];
 const EMPTY_AIRLINES: Airline[] = [];
 const EMPTY_DISRUPTIONS: MapDisruption[] = [];
 
@@ -694,7 +695,7 @@ export function MapView({ world }: MapViewProps) {
 
   const routeAircraftFilter = useMapStore((s) => s.routeAircraftFilter);
   const playerFleet = useGameStore(
-    (s) => s.game?.airlines.find((a) => a.isPlayer)?.fleet ?? [],
+    (s) => s.game?.airlines.find((a) => a.isPlayer)?.fleet ?? EMPTY_FLEET,
   );
   // Update live simulated routes dynamically (with optional aircraft family filter)
   useEffect(() => {

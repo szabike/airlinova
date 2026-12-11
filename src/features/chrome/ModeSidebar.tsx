@@ -1,4 +1,5 @@
 import type { WorldDataset } from '@/data/worldLoader';
+import type { Aircraft } from '@/sim/types';
 import { useGameStore } from '@/state/gameStore';
 import { useMapStore } from '@/state/mapStore';
 import type { InterfaceLayers, LayerPreset, LensId, WorldLayers } from '@/state/mapStore';
@@ -98,6 +99,8 @@ const INTERFACE_LAYER_ITEMS: { key: keyof InterfaceLayers; label: string }[] = [
   { key: 'perfHud', label: 'FPS HUD' },
 ];
 
+const EMPTY_FLEET: Aircraft[] = [];
+
 export function ModeSidebar({ world }: ModeSidebarProps) {
   const activeLens = useMapStore((s) => s.activeLens);
   const setLens = useMapStore((s) => s.setLens);
@@ -116,7 +119,7 @@ export function ModeSidebar({ world }: ModeSidebarProps) {
   const setRouteAircraftFilter = useMapStore((s) => s.setRouteAircraftFilter);
   const setInspectorOpen = useMapStore((s) => s.setInspectorOpen);
   const playerFleet = useGameStore(
-    (s) => s.game?.airlines.find((a) => a.isPlayer)?.fleet ?? [],
+    (s) => s.game?.airlines.find((a) => a.isPlayer)?.fleet ?? EMPTY_FLEET,
   );
   const fleetFamilies = useMemo(() => {
     if (!world) return [] as string[];
