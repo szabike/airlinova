@@ -81,10 +81,16 @@ export function RouteInspector({ world }: RouteInspectorProps) {
           </span>
         )
       }
-      title={route ? `${route.a} → ${route.b}` : 'Route'}
+      title={
+        route
+          ? route.viaAirportId
+            ? `${route.a} → ${route.viaAirportId} → ${route.b}`
+            : `${route.a} → ${route.b}`
+          : 'Route'
+      }
       subtitle={
         route
-          ? `${formatDistance(route.stats.distanceKm, distanceUnit)} · ${acType?.model ?? 'Aircraft'} (${aircraft?.reg ?? ''})`
+          ? `${formatDistance(route.stats.distanceKm, distanceUnit)} · ${acType?.model ?? 'Aircraft'} (${aircraft?.reg ?? ''})${(route.additionalAircraftIds?.length ?? 0) > 0 ? ` +${route.additionalAircraftIds?.length} ac` : ''}`
           : undefined
       }
       footer={
@@ -161,8 +167,12 @@ export function RouteInspector({ world }: RouteInspectorProps) {
                   roleVariant="normal"
                   iconOnly
                   aria-label="Increase route frequency"
-                  disabled={freq >= 42}
-                  onClick={() => setFreq((f) => Math.min(42, f + 1))}
+                  disabled={freq >= 42 * (1 + (route.additionalAircraftIds?.length ?? 0))}
+                  onClick={() =>
+                    setFreq((f) =>
+                      Math.min(42 * (1 + (route.additionalAircraftIds?.length ?? 0)), f + 1),
+                    )
+                  }
                 >
                   <Plus size={13} strokeWidth={2} aria-hidden="true" />
                 </Button>
@@ -187,6 +197,99 @@ export function RouteInspector({ world }: RouteInspectorProps) {
               />
             </div>
           </div>
+
+          {/* Multi-Aircraft Trunk Assignment */}
+          {player && (
+            <div className="rp-card">
+              <div className="t-headline" style={{ marginBottom: 6 }}>
+                Assigned Aircraft ({1 + (route.additionalAircraftIds?.length ?? 0)})
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <div className="rp-row">
+                  <span className="t-callout">
+                    {acType?.model ?? 'Primary'} <span className="t-mono">{aircraft?.reg}</span>
+                  </span>
+                  <span className="t-micro">Primary</span>
+                </div>
+                {(route.additionalAircraftIds ?? []).map((extraId) => {
+                  const extraAc = player.fleet.find((f) => f.id === extraId);
+                  const extraType = extraAc
+                    ? world?.aircraft.find((x) => x.id === extraAc.typeId)
+                    : undefined;
+                  return (
+                    <div key={extraId} className="rp-row" style={{ alignItems: 'center' }}>
+                      <span className="t-callout">
+                        {extraType?.model ?? 'Aircraft'}{' '}
+                        <span className="t-mono">{extraAc?.reg ?? extraId}</span>
+                      </span>
+                      <Button
+                        size="sm"
+                        roleVariant="plain"
+                        onClick={async () => {
+                          const res = await applyOrder({
+                            type: 'ASSIGN_ROUTE_AIRCRAFT',
+                            routeId: route.id,
+                            aircraftId: extraId,
+                            mode: 'remove',
+                          });
+                          if (res.ok) showToast(`Removed ${extraAc?.reg ?? 'aircraft'} from route.`);
+                        }}
+                      >
+                        Remove
+                      </Button>
+                    </div>
+                  );
+                })}
+                {(() => {
+                  const assignedSet = new Set([
+                    route.aircraftId,
+                    ...(route.additionalAircraftIds ?? []),
+                  ]);
+                  const candidates = player.fleet.filter(
+                    (f) =>
+                      !assignedSet.has(f.id) &&
+                      f.status !== 'delivery' &&
+                      f.status !== 'maintenance' &&
+                      !f.fullyScheduled,
+                  );
+                  if (candidates.length === 0) return null;
+                  return (
+                    <select
+                      aria-label="Assign additional aircraft to trunk route"
+                      className="rp-dest-input"
+                      style={{ minHeight: 30, fontSize: '0.75rem', marginTop: 2 }}
+                      value=""
+                      onChange={async (e) => {
+                        const acId = e.target.value;
+                        if (!acId) return;
+                        const res = await applyOrder({
+                          type: 'ASSIGN_ROUTE_AIRCRAFT',
+                          routeId: route.id,
+                          aircraftId: acId,
+                          mode: 'add',
+                        });
+                        if (res.ok) {
+                          showToast('Added aircraft to trunk route — block-hour cap scaled.');
+                        } else if (res.error) {
+                          showToast(res.error);
+                        }
+                      }}
+                    >
+                      <option value="">+ Assign additional aircraft to scale frequency…</option>
+                      {candidates.map((c) => {
+                        const t = world?.aircraft.find((x) => x.id === c.typeId);
+                        return (
+                          <option key={c.id} value={c.id}>
+                            {t?.model ?? c.typeId} ({c.reg}) · {c.seatsEconomy} seats
+                          </option>
+                        );
+                      })}
+                    </select>
+                  );
+                })()}
+              </div>
+            </div>
+          )}
 
           {/* Point-by-point Cost & Quality Breakdown */}
           <div className="rp-card">

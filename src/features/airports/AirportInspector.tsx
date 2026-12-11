@@ -239,6 +239,34 @@ export function AirportInspector({ world }: AirportInspectorProps) {
                   {isSelfHandled ? 'Active' : 'Enable'}
                 </Button>
               </div>
+
+              {!isHome && gatesHere > 0 && (
+                <div className="ap-row" style={{ alignItems: 'center' }}>
+                  <div>
+                    <div className="t-callout">Close station / hub</div>
+                    <div className="t-micro">
+                      {slotsUsed > 0
+                        ? `Cancel ${slotsUsed} weekly slot${slotsUsed === 1 ? '' : 's'} first`
+                        : 'Release all gates & stop weekly station rent'}
+                    </div>
+                  </div>
+                  <Button
+                    size="sm"
+                    roleVariant="destructive"
+                    disabled={slotsUsed > 0}
+                    onClick={async () => {
+                      const res = await applyOrder({ type: 'CLOSE_STATION', iata: airport.iata });
+                      if (res.ok) {
+                        showToast(`Closed station at ${airport.iata}.`);
+                      } else if (res.error) {
+                        showToast(res.error);
+                      }
+                    }}
+                  >
+                    Close station
+                  </Button>
+                </div>
+              )}
             </div>
           </div>
 

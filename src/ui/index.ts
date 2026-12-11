@@ -6,6 +6,14 @@ export { Glass } from './Glass';
 export type { GlassElevation, GlassProps, GlassRadius, GlassVariant } from './Glass';
 export { Inspector } from './Inspector';
 export type { InspectorProps, InspectorSide } from './Inspector';
+export {
+  LIVERY_SWATCHES,
+  LIVERY_TEMPLATES,
+  LiveryAircraftSvg,
+  TailBadge,
+  defaultLiveryDesign,
+} from './LiveryPreview';
+export type { LiveryAircraftSvgProps, TailBadgeProps } from './LiveryPreview';
 export { Popover } from './Popover';
 export type { PopoverAlign, PopoverProps, PopoverSide } from './Popover';
 export { SegmentedControl } from './SegmentedControl';

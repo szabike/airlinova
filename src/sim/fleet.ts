@@ -58,6 +58,55 @@ export function computeCabinSeatProductScore(cfg: CabinConfig, seatsMax: number)
   return Math.min(32, Math.round(22 + premiumShare * 18 + spaciousBonus));
 }
 
+/**
+ * Dynamic payload-to-range scaling:
+ * Lighter, premium-heavy cabins carry less passenger/baggage weight and unlock up to +12% extra range.
+ * Max-density all-economy cabins trim up to -4% range.
+ */
+export function computeEffectiveRangeDeltaPct(acType: AircraftType, cfg?: CabinConfig): number {
+  if (!cfg || acType.seatsMax <= 0) return 0;
+  const totalSeats = computeCabinTotalSeats(cfg);
+  const fill = Math.max(0.35, Math.min(1, totalSeats / acType.seatsMax));
+  if (fill < 0.85) {
+    return Number(Math.min(0.12, (0.85 - fill) * 0.24).toFixed(4));
+  }
+  if (fill > 0.92) {
+    return Number((-Math.min(0.04, (fill - 0.92) * 0.5)).toFixed(4));
+  }
+  return 0;
+}
+
+export function computeEffectiveRangeKm(acType: AircraftType, cfg?: CabinConfig): number {
+  const delta = computeEffectiveRangeDeltaPct(acType, cfg);
+  return Math.round(acType.rangeKm * (1 + delta));
+}
+
+/** One-click cabin presets respecting exact airframe floor-space weights. */
+export function buildCabinPreset(
+  seatsMax: number,
+  preset: 'dense' | 'balanced' | 'premium',
+): CabinConfig {
+  if (seatsMax <= 0) return { economy: 0, premium: 0, business: 0, first: 0 };
+  if (preset === 'dense') {
+    return { economy: seatsMax, premium: 0, business: 0, first: 0 };
+  }
+  const w = FLEET.cabinSpaceWeight;
+  if (preset === 'balanced') {
+    const business = Math.floor((seatsMax * 0.14) / w.business);
+    const premium = Math.floor((seatsMax * 0.14) / w.premium);
+    const used = business * w.business + premium * w.premium;
+    const economy = Math.max(1, Math.floor((seatsMax - used) / w.economy));
+    return { economy, premium, business, first: 0 };
+  }
+  // premium long-haul: spacious J + F + W, lighter total headcount -> boosts range
+  const first = seatsMax >= 240 ? Math.floor((seatsMax * 0.08) / w.first) : 0;
+  const business = Math.floor((seatsMax * 0.34) / w.business);
+  const premium = Math.floor((seatsMax * 0.2) / w.premium);
+  const used = first * w.first + business * w.business + premium * w.premium;
+  const economy = Math.max(1, Math.floor((seatsMax - used) / w.economy));
+  return { economy, premium, business, first };
+}
+
 export function computeBulkDiscount(quantity: number): number {
   let best = 0;
   for (const tier of FLEET.bulkDiscounts) {

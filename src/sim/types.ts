@@ -58,6 +58,8 @@ export interface Aircraft {
   weeksSinceDCheck: number;
   maintenanceWeeksLeft: number;
   maintenanceType?: 'C' | 'D';
+  /** Manual lock marking this aircraft as fully scheduled (hides it from Available Planes). */
+  fullyScheduled?: boolean;
   routeIds: Id[];
 }
 
@@ -275,11 +277,19 @@ export interface RouteStats {
   quality: RouteQualityBreakdown;
 }
 
+export type CargoClass = 'general' | 'express' | 'coldchain';
+
 export interface Route {
   id: Id;
   a: Id; // Origin IATA
   b: Id; // Destination IATA
+  /** Optional intermediate stopover IATA for 1-stop / fifth-freedom / triangle itineraries (A → VIA → B). */
+  viaAirportId?: Id;
+  /** Freighter cargo class when operated by a dedicated freighter aircraft. */
+  cargoClass?: CargoClass;
   aircraftId: Id;
+  /** Additional uniformly-assigned aircraft IDs sharing block hours on high-frequency trunk routes. */
+  additionalAircraftIds?: Id[];
   freqPerWeek: number; // round trips per week
   fareUsd: number;
   seasonalFares: boolean;
@@ -300,6 +310,24 @@ export interface CodeshareAgreement {
 }
 
 export type CateringLevelId = 'no_service' | 'paid' | 'partial' | 'hybrid' | 'full';
+
+export type LiveryTemplate =
+  | 'classic'
+  | 'eurowhite'
+  | 'wave'
+  | 'slash'
+  | 'dualtone'
+  | 'stripes'
+  | 'gradient';
+
+export interface LiveryDesign {
+  template: LiveryTemplate;
+  primary: string;
+  secondary: string;
+  accent: string;
+  engineColor: string;
+  wingletColor: string;
+}
 
 export interface Airline {
   id: Id;
@@ -337,6 +365,7 @@ export interface Airline {
   brandSpendPct: number;
   cateringLevel?: CateringLevelId;
   autoHireCrew?: boolean;
+  liveryDesign?: LiveryDesign;
 }
 
 export interface FuelState {
@@ -601,6 +630,8 @@ export interface LaunchRouteOrder {
   type: 'LAUNCH_ROUTE';
   a: Id;
   b: Id;
+  viaAirportId?: Id;
+  cargoClass?: CargoClass;
   aircraftId: Id;
   leaseTypeId?: Id;
   freqPerWeek: number;
@@ -792,11 +823,17 @@ export type SimOrder =
   | SetBrandSpendOrder
   | SetCateringLevelOrder
   | SetAutoHireCrewOrder
-  | BulkUpdateRoutesOrder;
+  | BulkUpdateRoutesOrder
+  | { type: 'TOGGLE_FULLY_SCHEDULED'; aircraftId: Id }
+  | { type: 'CLOSE_STATION'; iata: Id }
+  | { type: 'SET_LIVERY_DESIGN'; design: LiveryDesign }
+  | { type: 'ASSIGN_ROUTE_AIRCRAFT'; routeId: Id; aircraftId: Id; mode: 'add' | 'remove' };
 
 export interface RoutePreviewInput {
   a: Id;
   b: Id;
+  viaAirportId?: Id;
+  cargoClass?: CargoClass;
   aircraftTypeId: Id;
   aircraftId?: Id;
   freqPerWeek: number;

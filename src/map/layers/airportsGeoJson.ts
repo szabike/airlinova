@@ -261,6 +261,13 @@ export function buildLiveRoutesGeoJson(
     const a = airportsByIata.get(r.a);
     const b = airportsByIata.get(r.b);
     if (!a || !b) continue;
+    const via = r.viaAirportId ? airportsByIata.get(r.viaAirportId) : undefined;
+    const coordinates = via
+      ? [
+          ...greatCircleArc([a.lon, a.lat], [via.lon, via.lat], 28),
+          ...greatCircleArc([via.lon, via.lat], [b.lon, b.lat], 28).slice(1),
+        ]
+      : greatCircleArc([a.lon, a.lat], [b.lon, b.lat]);
     const profit = r.stats.fullyLoadedProfit;
     const status: PreviewRouteProps['status'] =
       profit > 15_000 ? 'profit' : profit >= 0 ? 'marginal' : 'loss';
@@ -272,11 +279,11 @@ export function buildLiveRoutesGeoJson(
         to: r.b,
         status,
         freq: r.freqPerWeek,
-        label: `${r.freqPerWeek}×/wk ${status === 'profit' ? '▲' : status === 'loss' ? '▼' : '•'}`,
+        label: `${r.freqPerWeek}×/wk ${via ? `via ${via.iata} ` : ''}${status === 'profit' ? '▲' : status === 'loss' ? '▼' : '•'}`,
       },
       geometry: {
         type: 'LineString',
-        coordinates: greatCircleArc([a.lon, a.lat], [b.lon, b.lat]),
+        coordinates,
       },
     });
   }

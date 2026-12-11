@@ -30,6 +30,7 @@ const CLASS_FILTERS: { id: ClassFilter; label: string }[] = [
   { id: 'regional', label: 'Regional' },
   { id: 'narrow', label: 'Narrowbody' },
   { id: 'wide', label: 'Widebody' },
+  { id: 'freighter', label: 'Freighter' },
   { id: 'flagship', label: 'Flagship' },
 ];
 
@@ -332,8 +333,10 @@ export function MarketSheet({ world }: MarketSheetProps) {
                           {ac.manufacturer} {ac.model}
                         </div>
                         <div className="t-caption t-num">
-                          {ac.seatsMax} seats · {formatDistance(ac.rangeKm, distanceUnit)} ·{' '}
-                          {ac.burnLPer100Km} L/100km
+                          {ac.class === 'freighter'
+                            ? `${Math.round(ac.cargoKg / 1000)}t cargo`
+                            : `${ac.seatsMax} seats`}{' '}
+                          · {formatDistance(ac.rangeKm, distanceUnit)} · {ac.burnLPer100Km} L/100km
                         </div>
                       </div>
                     </div>

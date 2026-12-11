@@ -1,17 +1,24 @@
 import { AIRPORTS, DEMAND, FLEET, OPERATIONS } from '@/data/balance';
 import type { AircraftType, Airport, HubTier, Metro } from '@/data/types';
-import { allocateDemandLogit, computePairMarket, computeRouteMaturity } from './demand';
+import {
+  allocateDemandLogit,
+  computePairMarket,
+  computeRouteMaturity,
+  haversineKm,
+} from './demand';
 import type { PairMarket, RouteOffer } from './demand';
 import {
   computeCabinSeatProductScore,
   computeCabinTotalSeats,
   computeCabinYieldMultiplier,
+  computeEffectiveRangeKm,
   defaultCabinConfig,
 } from './fleet';
 import type {
   Aircraft,
   Airline,
   CabinConfig,
+  CargoClass,
   RoutePreviewInput,
   RoutePreviewResult,
   RouteQualityBreakdown,
@@ -96,8 +103,9 @@ export function getAircraftBlockHoursUsed(
   let bh = 0;
   for (const r of airline.routes) {
     if (excludeRouteId && r.id === excludeRouteId) continue;
-    if (r.aircraftId === aircraftId) {
-      bh += r.stats.blockHoursPerWeek;
+    const assigned = [r.aircraftId, ...(r.additionalAircraftIds ?? [])];
+    if (assigned.includes(aircraftId)) {
+      bh += r.stats.blockHoursPerWeek / assigned.length;
     }
   }
   return bh;
@@ -128,6 +136,7 @@ export function evaluateRouteEconomics(params: {
   /** Fraction of aircraft weekly fixed cost allocated to this route (0..1). */
   aircraftAllocationFraction?: number;
   cabinConfig?: CabinConfig;
+  cargoClass?: CargoClass;
   selfHandledBonusFactor?: number;
 }): RouteStats {
   const {
@@ -145,22 +154,52 @@ export function evaluateRouteEconomics(params: {
     quality,
   } = params;
 
+  const isFreighter = acType.class === 'freighter' || acType.seatsMax === 0;
   const cfg = params.cabinConfig ?? defaultCabinConfig(seatsPerFlight);
-  const effectiveSeats = computeCabinTotalSeats(cfg);
-  const yieldMult = computeCabinYieldMultiplier(cfg);
+  const effectiveSeats = isFreighter ? 0 : computeCabinTotalSeats(cfg);
+  const yieldMult = isFreighter ? 1 : computeCabinYieldMultiplier(cfg);
   const flightsPerWeek = freqPerWeek * 2;
   const seatsPerWeek = flightsPerWeek * effectiveSeats;
 
-  // Spill with 15% recapture if demand slightly exceeds capacity
-  const rawPax = Math.min(seatsPerWeek, capturedDemand);
-  const spill = Math.max(0, capturedDemand - seatsPerWeek);
-  const pax = Math.min(seatsPerWeek, Math.round(rawPax + spill * DEMAND.spillRecaptureRate));
-  const loadFactor = seatsPerWeek > 0 ? pax / seatsPerWeek : 0;
+  // Freighter main-deck cargo vs Passenger + belly cargo
+  const cargoCapacityTonsWeek = flightsPerWeek * (acType.cargoKg / 1000);
+  const cargoClassMult =
+    params.cargoClass === 'coldchain' ? 1.42 : params.cargoClass === 'express' ? 1.28 : 1.0;
+  const cargoDemandTonsWeek =
+    market.totalDemandWeek * 0.055 * (1 + market.businessShare) * maturityMultiplier;
+  const carriedTons = isFreighter
+    ? Math.min(
+        cargoCapacityTonsWeek,
+        cargoDemandTonsWeek * (market.refFareUsd / Math.max(40, fareUsd)) ** 0.7,
+      )
+    : 0;
 
-  const ticketRevenue = Math.round(pax * fareUsd * yieldMult);
-  const cargoRevenue = Math.round(
-    flightsPerWeek * (acType.cargoKg / 1000) * market.distanceKm * OPERATIONS.bellyCargoUsdPerTonKm,
-  );
+  // Spill with 15% recapture if demand slightly exceeds capacity
+  const rawPax = isFreighter ? 0 : Math.min(seatsPerWeek, capturedDemand);
+  const spill = isFreighter ? 0 : Math.max(0, capturedDemand - seatsPerWeek);
+  const pax = isFreighter
+    ? 0
+    : Math.min(seatsPerWeek, Math.round(rawPax + spill * DEMAND.spillRecaptureRate));
+  const loadFactor = isFreighter
+    ? cargoCapacityTonsWeek > 0
+      ? Math.min(1, carriedTons / cargoCapacityTonsWeek)
+      : 0
+    : seatsPerWeek > 0
+      ? pax / seatsPerWeek
+      : 0;
+
+  const ticketRevenue = isFreighter ? 0 : Math.round(pax * fareUsd * yieldMult);
+  const cargoRevenue = isFreighter
+    ? Math.round(
+        carriedTons *
+          market.distanceKm *
+          0.38 *
+          cargoClassMult *
+          (fareUsd / Math.max(40, market.refFareUsd)),
+      )
+    : Math.round(
+        flightsPerWeek * (acType.cargoKg / 1000) * market.distanceKm * OPERATIONS.bellyCargoUsdPerTonKm,
+      );
   const revenue = ticketRevenue + cargoRevenue;
 
   // Variable costs
@@ -176,8 +215,10 @@ export function evaluateRouteEconomics(params: {
   );
 
   const handlingScale = params.selfHandledBonusFactor ?? 1.0;
-  const paxVariable = Math.round(pax * OPERATIONS.paxVariableCostUsd * handlingScale);
-  const booking = Math.round(ticketRevenue * OPERATIONS.bookingDistributionPct);
+  const paxVariable = isFreighter
+    ? Math.round(carriedTons * 42 * handlingScale)
+    : Math.round(pax * OPERATIONS.paxVariableCostUsd * handlingScale);
+  const booking = isFreighter ? 0 : Math.round(ticketRevenue * OPERATIONS.bookingDistributionPct);
 
   const bhPerRt = computeBlockHoursPerRoundTrip(market.distanceKm, acType);
   const blockHoursPerWeek = Number((bhPerRt * freqPerWeek).toFixed(2));
@@ -207,9 +248,24 @@ export function evaluateRouteEconomics(params: {
     1,
     fareUsd * (1 - OPERATIONS.bookingDistributionPct) - OPERATIONS.paxVariableCostUsd,
   );
-  const fixedPlusFlightCosts = fuel + landing + crewHotels + allocatedFixedCosts - cargoRevenue;
+  const fixedPlusFlightCosts =
+    fuel + landing + crewHotels + allocatedFixedCosts - (isFreighter ? 0 : cargoRevenue);
   const breakEvenPax = Math.max(0, fixedPlusFlightCosts / netFarePerPax);
-  const breakEvenLoadFactor = seatsPerWeek > 0 ? Math.min(1.5, breakEvenPax / seatsPerWeek) : 1;
+  const breakEvenLoadFactor = isFreighter
+    ? cargoCapacityTonsWeek > 0 && revenue > 0
+      ? Math.min(
+          1.5,
+          Number(
+            (
+              (variableCosts + allocatedFixedCosts) /
+              Math.max(1, revenue / Math.max(0.05, loadFactor))
+            ).toFixed(3),
+          ),
+        )
+      : 1
+    : seatsPerWeek > 0
+      ? Math.min(1.5, breakEvenPax / seatsPerWeek)
+      : 1;
 
   const pkm = pax * market.distanceKm;
   const yieldCentsPerPkm = pkm > 0 ? Number(((ticketRevenue * 100) / pkm).toFixed(2)) : 0;
@@ -273,7 +329,26 @@ export function previewRoutePlan(
     throw new Error('Missing metro pool for airport');
   }
 
-  const market = computePairMarket(a, b, metroA, metroB, week, econDemandMultiplier);
+  const via =
+    input.viaAirportId && input.viaAirportId !== a.iata && input.viaAirportId !== b.iata
+      ? world.airportsByIata.get(input.viaAirportId)
+      : undefined;
+
+  const baseMarket = computePairMarket(a, b, metroA, metroB, week, econDemandMultiplier);
+  let longestLegKm = baseMarket.distanceKm;
+  const market = via
+    ? (() => {
+        const leg1 = Math.round(haversineKm(a.lat, a.lon, via.lat, via.lon));
+        const leg2 = Math.round(haversineKm(via.lat, via.lon, b.lat, b.lon));
+        longestLegKm = Math.max(leg1, leg2);
+        return {
+          ...baseMarket,
+          distanceKm: leg1 + leg2,
+          // Fifth-freedom / tag-on stopover captures intermediate traffic (+14% net demand)
+          totalDemandWeek: Math.round(baseMarket.totalDemandWeek * 1.14),
+        };
+      })()
+    : baseMarket;
   const fareUsd = Math.round(input.fareUsd ?? market.refFareUsd);
   const fleetAc: Aircraft | undefined = input.aircraftId
     ? airline.fleet.find((f) => f.id === input.aircraftId)
@@ -295,13 +370,21 @@ export function previewRoutePlan(
   let feasible = true;
   let infeasibleReason: string | undefined;
 
+  const effectiveRangeKm = computeEffectiveRangeKm(acType, fleetAc?.cabinConfig);
+
   if (a.iata === b.iata) {
     feasible = false;
     infeasibleReason = 'Origin and destination must be different airports.';
-  } else if (market.distanceKm > acType.rangeKm) {
+  } else if (longestLegKm > effectiveRangeKm) {
     feasible = false;
-    infeasibleReason = `Distance (${market.distanceKm.toLocaleString()} km) exceeds ${acType.model} range (${acType.rangeKm.toLocaleString()} km).`;
-  } else if (a.runwayM < acType.runwayNeedM || b.runwayM < acType.runwayNeedM) {
+    infeasibleReason = via
+      ? `Longest leg via ${via.iata} (${longestLegKm.toLocaleString()} km) exceeds ${acType.model} range (${effectiveRangeKm.toLocaleString()} km).`
+      : `Distance (${market.distanceKm.toLocaleString()} km) exceeds ${acType.model} range (${effectiveRangeKm.toLocaleString()} km).`;
+  } else if (
+    a.runwayM < acType.runwayNeedM ||
+    b.runwayM < acType.runwayNeedM ||
+    (via && via.runwayM < acType.runwayNeedM)
+  ) {
     feasible = false;
     infeasibleReason = `Runway too short for ${acType.model} (requires ${acType.runwayNeedM.toLocaleString()} m).`;
   } else if (existingBh + bhNeeded > OPERATIONS.maxBlockHoursPerWeek) {
@@ -360,6 +443,8 @@ export function previewRoutePlan(
       capturedDemand: shares.candidate ?? 0,
       maturityMultiplier,
       quality,
+      cabinConfig: fleetAc?.cabinConfig,
+      cargoClass: input.cargoClass,
       aircraftAllocationFraction: existingBh > 0 ? allocFrac : 1.0,
     });
   };
@@ -418,11 +503,12 @@ export function recommendAircraftForPair(
 
   const recs: RouteRecommendation[] = [];
 
-  // 1. Evaluate player's existing aircraft with spare block hours (skip aircraft in delivery or maintenance)
+  // 1. Evaluate player's existing aircraft with spare block hours (including dedicated freighters)
   for (const ac of airline.fleet) {
-    if (ac.status === 'delivery' || ac.status === 'maintenance') continue;
+    if (ac.status === 'delivery' || ac.status === 'maintenance' || ac.fullyScheduled) continue;
     const acType = world.aircraftById.get(ac.typeId);
-    if (!acType || acType.seatsMax === 0) continue;
+    if (!acType) continue;
+    const effectiveRangeKm = computeEffectiveRangeKm(acType, ac.cabinConfig);
     const usedBh = getAircraftBlockHoursUsed(airline, ac.id);
     const freeBh = Number(Math.max(0, OPERATIONS.maxBlockHoursPerWeek - usedBh).toFixed(1));
     const previewBase = previewRoutePlan(
@@ -479,7 +565,7 @@ export function recommendAircraftForPair(
       aircraftClass: acType.class,
       isOwnedOrInFleet: true,
       seats: ac.seatsEconomy,
-      rangeKm: acType.rangeKm,
+      rangeKm: effectiveRangeKm,
       freeBlockHours: freeBh,
       blockHoursPerRt: bhPerRt,
       maxFreqAvailable: maxFreqByBh,
@@ -495,7 +581,7 @@ export function recommendAircraftForPair(
     });
   }
 
-  // 2. Evaluate curated modern lease candidates across all classes
+  // 2. Evaluate curated modern lease candidates across passenger & freighter classes
   const candidateIds = [
     'dh8-q400',
     'erj-170',
@@ -506,6 +592,8 @@ export function recommendAircraftForPair(
     'a321xlr',
     'b787-9',
     'a350-900',
+    'b767-300f',
+    'b777f',
   ];
   for (const typeId of candidateIds) {
     const acType = world.aircraftById.get(typeId);

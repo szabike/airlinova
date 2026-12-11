@@ -1,10 +1,13 @@
 import { FLEET } from '@/data/balance';
 import type { WorldDataset } from '@/data/worldLoader';
 import {
+  buildCabinPreset,
   computeAircraftResaleValue,
   computeCabinFloorUsed,
   computeCabinSeatProductScore,
   computeCabinYieldMultiplier,
+  computeEffectiveRangeDeltaPct,
+  computeEffectiveRangeKm,
   computeFleetFamilyStats,
   computeLeaseBuyoutCost,
   computeLeaseEarlyReturnPenalty,
@@ -14,7 +17,7 @@ import {
 import type { Aircraft, CabinConfig } from '@/sim/types';
 import { useGameStore } from '@/state/gameStore';
 import { useMapStore } from '@/state/mapStore';
-import { AircraftGlyph, Button, Inspector, SegmentedControl } from '@/ui';
+import { AircraftGlyph, Button, Inspector, SegmentedControl, TailBadge } from '@/ui';
 import { formatInt, formatMoneyCompact } from '@/ui/format';
 import { ShoppingBag, Users, Wrench } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -176,10 +179,15 @@ export function FleetInspector({ world }: FleetInspectorProps) {
                     onClick={() => setSelectedAircraftId(isSelected ? null : ac.id)}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
+                      <TailBadge
+                        design={player?.liveryDesign}
+                        fallbackColor={player?.livery}
+                        size={22}
+                      />
                       {acType && (
                         <AircraftGlyph
                           sizeClass={acType.class}
-                          size={20}
+                          size={18}
                           bearingDeg={45}
                           style={{ color: 'var(--tint-text)' }}
                         />
@@ -278,6 +286,35 @@ export function FleetInspector({ world }: FleetInspectorProps) {
                         </div>
                       )}
 
+                      {/* Fully Scheduled Lock + Cabin Configuration Editor */}
+                      {ac.status !== 'delivery' && ac.status !== 'maintenance' && (
+                        <div className="rp-row" style={{ alignItems: 'center' }}>
+                          <div>
+                            <div className="t-callout">Fully Scheduled</div>
+                            <div className="t-micro">
+                              {ac.fullyScheduled
+                                ? 'Locked · hidden from Route Planner Available Planes'
+                                : 'Available for new route assignments'}
+                            </div>
+                          </div>
+                          <Button
+                            size="sm"
+                            roleVariant="normal"
+                            aria-pressed={Boolean(ac.fullyScheduled)}
+                            onClick={() =>
+                              void handleAction(
+                                { type: 'TOGGLE_FULLY_SCHEDULED', aircraftId: ac.id },
+                                ac.fullyScheduled
+                                  ? `Unlocked ${ac.reg} for route scheduling.`
+                                  : `Marked ${ac.reg} as Fully Scheduled.`,
+                              )
+                            }
+                          >
+                            {ac.fullyScheduled ? 'Locked' : 'Mark Full'}
+                          </Button>
+                        </div>
+                      )}
+
                       {/* Cabin Configuration Editor */}
                       <div>
                         <div
@@ -310,6 +347,26 @@ export function FleetInspector({ world }: FleetInspectorProps) {
 
                         {isEditingCabin && (
                           <div className="rp-card" style={{ marginTop: 6 }}>
+                            <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginBottom: 8 }}>
+                              {(
+                                [
+                                  ['dense', 'All-Economy'],
+                                  ['balanced', 'Balanced'],
+                                  ['premium', 'Long-Haul (+Range)'],
+                                ] as const
+                              ).map(([presetId, presetLabel]) => (
+                                <Button
+                                  key={presetId}
+                                  size="sm"
+                                  roleVariant="normal"
+                                  onClick={() =>
+                                    setCabinDraft(buildCabinPreset(acType.seatsMax, presetId))
+                                  }
+                                >
+                                  {presetLabel}
+                                </Button>
+                              ))}
+                            </div>
                             <div className="flt-cabin-grid">
                               {(
                                 [
@@ -360,6 +417,33 @@ export function FleetInspector({ world }: FleetInspectorProps) {
                                   {computeCabinSeatProductScore(cabinDraft, acType.seatsMax)}/32 pts
                                 </span>
                               </div>
+                              {(() => {
+                                const effKm = computeEffectiveRangeKm(acType, cabinDraft);
+                                const deltaPct = computeEffectiveRangeDeltaPct(acType, cabinDraft);
+                                const sign = deltaPct > 0 ? '+' : '';
+                                return (
+                                  <div className="rp-row">
+                                    <span className="t-micro">Effective payload range</span>
+                                    <span
+                                      className="t-micro t-num"
+                                      style={{
+                                        color:
+                                          deltaPct > 0
+                                            ? 'var(--profit-text)'
+                                            : deltaPct < 0
+                                              ? 'var(--warn-text)'
+                                              : 'var(--label)',
+                                        fontWeight: deltaPct !== 0 ? 600 : undefined,
+                                      }}
+                                    >
+                                      {formatInt(effKm)} km
+                                      {deltaPct !== 0
+                                        ? ` (${sign}${(deltaPct * 100).toFixed(1)}%)`
+                                        : ' (base)'}
+                                    </span>
+                                  </div>
+                                );
+                              })()}
                             </div>
                             <div
                               style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 8 }}

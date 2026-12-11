@@ -21,7 +21,12 @@ import {
   getCompetitorsOnPair,
   stepRivalsWeekly,
 } from './competition';
-import { allocateDemandLogit, computePairMarket, computeRouteMaturity } from './demand';
+import {
+  allocateDemandLogit,
+  computePairMarket,
+  computeRouteMaturity,
+  haversineKm,
+} from './demand';
 import {
   computeBlockHoursPerRoundTrip,
   computeQualityBreakdown,
@@ -46,6 +51,7 @@ import {
   computeBulkDiscount,
   computeCabinFloorUsed,
   computeCabinTotalSeats,
+  computeEffectiveRangeKm,
   computeFleetFamilyStats,
   computeHubUpgradeEligibility,
   computeLeaseBuyoutCost,
@@ -500,7 +506,11 @@ export function applyPlayerOrder(
     const acType = world.aircraftById.get(aircraft.typeId);
     if (!acType) return { state: prevState, error: 'Unknown aircraft specification.' };
 
-    const market = computePairMarket(
+    const via =
+      order.viaAirportId && order.viaAirportId !== a.iata && order.viaAirportId !== b.iata
+        ? world.airportsByIata.get(order.viaAirportId)
+        : undefined;
+    const baseMarket = computePairMarket(
       a,
       b,
       metroA,
@@ -508,10 +518,31 @@ export function applyPlayerOrder(
       state.week,
       state.economy.demandMultiplier,
     );
-    if (market.distanceKm > acType.rangeKm) {
-      return { state: prevState, error: `Distance exceeds ${acType.model} range.` };
+    let longestLegKm = baseMarket.distanceKm;
+    const market = via
+      ? (() => {
+          const leg1 = Math.round(haversineKm(a.lat, a.lon, via.lat, via.lon));
+          const leg2 = Math.round(haversineKm(via.lat, via.lon, b.lat, b.lon));
+          longestLegKm = Math.max(leg1, leg2);
+          return {
+            ...baseMarket,
+            distanceKm: leg1 + leg2,
+            totalDemandWeek: Math.round(baseMarket.totalDemandWeek * 1.14),
+          };
+        })()
+      : baseMarket;
+    const effectiveRangeKm = computeEffectiveRangeKm(acType, aircraft.cabinConfig);
+    if (longestLegKm > effectiveRangeKm) {
+      return {
+        state: prevState,
+        error: `Distance exceeds ${acType.model} effective range (${effectiveRangeKm.toLocaleString()} km).`,
+      };
     }
-    if (a.runwayM < acType.runwayNeedM || b.runwayM < acType.runwayNeedM) {
+    if (
+      a.runwayM < acType.runwayNeedM ||
+      b.runwayM < acType.runwayNeedM ||
+      (via && via.runwayM < acType.runwayNeedM)
+    ) {
       return { state: prevState, error: `Runway too short for ${acType.model}.` };
     }
 
@@ -591,6 +622,7 @@ export function applyPlayerOrder(
       maturityMultiplier: maturity,
       quality,
       cabinConfig: aircraft.cabinConfig,
+      cargoClass: order.cargoClass,
       selfHandledBonusFactor: selfHandledScale,
     });
 
@@ -599,6 +631,8 @@ export function applyPlayerOrder(
       id: routeId,
       a: a.iata,
       b: b.iata,
+      ...(via ? { viaAirportId: via.iata } : {}),
+      ...(order.cargoClass ? { cargoClass: order.cargoClass } : {}),
       aircraftId: aircraft.id,
       freqPerWeek: order.freqPerWeek,
       fareUsd: order.fareUsd,
@@ -634,11 +668,15 @@ export function applyPlayerOrder(
     const acType = ac ? world.aircraftById.get(ac.typeId) : undefined;
     if (!a || !b || !ac || !acType) return { state: prevState, error: 'Invalid route references.' };
 
-    const usedBhOther = getAircraftBlockHoursUsed(player, ac.id, route.id);
-    const neededBh =
-      computeBlockHoursPerRoundTrip(route.stats.distanceKm, acType) * order.freqPerWeek;
-    if (usedBhOther + neededBh > OPERATIONS.maxBlockHoursPerWeek) {
-      return { state: prevState, error: 'Exceeds 100 block-hours/week aircraft cap.' };
+    const assignedIds = [route.aircraftId, ...(route.additionalAircraftIds ?? [])];
+    const neededBhPerAc =
+      (computeBlockHoursPerRoundTrip(route.stats.distanceKm, acType) * order.freqPerWeek) /
+      assignedIds.length;
+    for (const acId of assignedIds) {
+      const usedBhOther = getAircraftBlockHoursUsed(player, acId, route.id);
+      if (usedBhOther + neededBhPerAc > OPERATIONS.maxBlockHoursPerWeek) {
+        return { state: prevState, error: 'Exceeds 100 block-hours/week aircraft cap.' };
+      }
     }
 
     const slotsA =
@@ -662,11 +700,41 @@ export function applyPlayerOrder(
     if (idx === -1) return { state: prevState, error: 'Route not found.' };
     const [removed] = player.routes.splice(idx, 1);
     if (removed) {
-      const ac = player.fleet.find((f) => f.id === removed.aircraftId);
-      if (ac) {
-        ac.routeIds = ac.routeIds.filter((id) => id !== removed.id);
-        if (ac.routeIds.length === 0 && ac.status === 'active') ac.status = 'idle';
+      const allAssigned = [removed.aircraftId, ...(removed.additionalAircraftIds ?? [])];
+      for (const acId of allAssigned) {
+        const ac = player.fleet.find((f) => f.id === acId);
+        if (ac) {
+          ac.routeIds = ac.routeIds.filter((id) => id !== removed.id);
+          if (ac.routeIds.length === 0 && ac.status === 'active') ac.status = 'idle';
+        }
       }
+    }
+    return { state };
+  }
+
+  if (order.type === 'ASSIGN_ROUTE_AIRCRAFT') {
+    const route = player.routes.find((r) => r.id === order.routeId);
+    if (!route) return { state: prevState, error: 'Route not found.' };
+    const ac = player.fleet.find((f) => f.id === order.aircraftId);
+    if (!ac) return { state: prevState, error: 'Aircraft not found.' };
+    const extras = route.additionalAircraftIds ?? [];
+    if (order.mode === 'add') {
+      if (ac.status === 'delivery' || ac.status === 'maintenance') {
+        return { state: prevState, error: 'Aircraft is unavailable for assignment.' };
+      }
+      if (route.aircraftId === ac.id || extras.includes(ac.id)) {
+        return { state: prevState, error: 'Aircraft already assigned to this route.' };
+      }
+      route.additionalAircraftIds = [...extras, ac.id];
+      ac.status = 'active';
+      if (!ac.routeIds.includes(route.id)) ac.routeIds.push(route.id);
+    } else {
+      if (!extras.includes(ac.id)) {
+        return { state: prevState, error: 'Cannot remove primary route aircraft.' };
+      }
+      route.additionalAircraftIds = extras.filter((id) => id !== ac.id);
+      ac.routeIds = ac.routeIds.filter((id) => id !== route.id);
+      if (ac.routeIds.length === 0 && ac.status === 'active') ac.status = 'idle';
     }
     return { state };
   }
@@ -968,6 +1036,38 @@ export function applyPlayerOrder(
 
     ac.cabinConfig = { ...order.cabinConfig };
     ac.seatsEconomy = totalSeats;
+    return { state };
+  }
+
+  if (order.type === 'TOGGLE_FULLY_SCHEDULED') {
+    const ac = player.fleet.find((f) => f.id === order.aircraftId);
+    if (!ac) return { state: prevState, error: 'Aircraft not found.' };
+    ac.fullyScheduled = !ac.fullyScheduled;
+    return { state };
+  }
+
+  if (order.type === 'CLOSE_STATION') {
+    const ap = world.airportsByIata.get(order.iata);
+    if (!ap) return { state: prevState, error: 'Unknown airport.' };
+    if (ap.iata === player.homeAirportId) {
+      return { state: prevState, error: 'Cannot close your primary home base.' };
+    }
+    const usedSlots = getUsedSlotsAtAirport(player, ap.iata);
+    if (usedSlots > 0) {
+      return {
+        state: prevState,
+        error: `Cancel all routes using ${ap.iata} before closing the station.`,
+      };
+    }
+    delete player.gates[ap.iata];
+    delete player.hubs[ap.iata];
+    delete player.selfHandledStations[ap.iata];
+    return { state };
+  }
+
+  if (order.type === 'SET_LIVERY_DESIGN') {
+    player.liveryDesign = { ...order.design };
+    player.livery = order.design.primary;
     return { state };
   }
 
@@ -1686,6 +1786,7 @@ export function stepWeek(
       quality,
       aircraftAllocationFraction: allocFrac,
       cabinConfig: ac.cabinConfig,
+      cargoClass: route.cargoClass,
       selfHandledBonusFactor: selfHandledScale,
     });
 

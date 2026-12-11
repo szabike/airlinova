@@ -112,7 +112,21 @@ export function ModeSidebar({ world }: ModeSidebarProps) {
   const homeAirportId = useMapStore((s) => s.homeAirportId);
   const requestCamera = useMapStore((s) => s.requestCamera);
   const inspectorSide = useMapStore((s) => s.inspectorSide);
+  const routeAircraftFilter = useMapStore((s) => s.routeAircraftFilter);
+  const setRouteAircraftFilter = useMapStore((s) => s.setRouteAircraftFilter);
   const setInspectorOpen = useMapStore((s) => s.setInspectorOpen);
+  const playerFleet = useGameStore(
+    (s) => s.game?.airlines.find((a) => a.isPlayer)?.fleet ?? [],
+  );
+  const fleetFamilies = useMemo(() => {
+    if (!world) return [] as string[];
+    const set = new Set<string>();
+    for (const ac of playerFleet) {
+      const t = world.aircraft.find((x) => x.id === ac.typeId);
+      if (t) set.add(t.family);
+    }
+    return Array.from(set).sort();
+  }, [playerFleet, world]);
   const advisorTipsCount = useGameStore((s) => s.advisorTips.length);
   const hasLiquidation = useGameStore((s) => (s.game?.liquidationOffers.length ?? 0) > 0);
   const setFleetInspectorOpen = useGameStore((s) => s.setFleetInspectorOpen);
@@ -305,6 +319,26 @@ export function ModeSidebar({ world }: ModeSidebarProps) {
               })}
             </div>
           </div>
+
+          {fleetFamilies.length > 0 && (
+            <div>
+              <div className="layers-card__section-title">Route Aircraft Filter</div>
+              <select
+                aria-label="Filter map routes by aircraft family"
+                className="rp-dest-input"
+                style={{ minHeight: 30, fontSize: '0.75rem', width: '100%' }}
+                value={routeAircraftFilter ?? ''}
+                onChange={(e) => setRouteAircraftFilter(e.target.value || null)}
+              >
+                <option value="">All aircraft families</option>
+                {fleetFamilies.map((fam) => (
+                  <option key={fam} value={fam}>
+                    {fam} only
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div className="layers-footer">
             <Button

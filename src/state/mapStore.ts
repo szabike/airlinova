@@ -57,6 +57,8 @@ export interface MapUIState {
   recentSearchIds: string[];
   cameraRequest: CameraRequest | null;
   cameraSeq: number;
+  /** Optional aircraft family filter for player routes on the map (null = all). */
+  routeAircraftFilter: string | null;
   /** Preview notification banner / toast message (non-blocking) */
   toastMessage: string | null;
 
@@ -76,6 +78,7 @@ export interface MapUIState {
   applyLayerPreset: (preset: LayerPreset) => void;
   addRecentSearch: (iata: string) => void;
   requestCamera: (req: Omit<CameraRequest, 'id'>) => void;
+  setRouteAircraftFilter: (family: string | null) => void;
   showToast: (msg: string | null) => void;
 }
 
@@ -118,6 +121,7 @@ export const useMapStore = create<MapUIState>()(
     recentSearchIds: ['VIE', 'LHR', 'JFK', 'HND', 'SIN'],
     cameraRequest: null,
     cameraSeq: 0,
+    routeAircraftFilter: null,
     toastMessage: null,
 
     setLens: (lens) =>
@@ -267,6 +271,11 @@ export const useMapStore = create<MapUIState>()(
       set((draft) => {
         draft.cameraSeq += 1;
         draft.cameraRequest = { ...req, id: draft.cameraSeq };
+      }),
+
+    setRouteAircraftFilter: (family) =>
+      set((draft) => {
+        draft.routeAircraftFilter = family;
       }),
 
     showToast: (msg) =>

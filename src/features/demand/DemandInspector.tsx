@@ -1,5 +1,6 @@
 import type { WorldDataset } from '@/data/worldLoader';
 import type { MarketDossierEntry, WorldRegion } from '@/sim/types';
+import { computeEffectiveRangeKm } from '@/sim/fleet';
 import { getSimWorker } from '@/sim/workerClient';
 import { useGameStore } from '@/state/gameStore';
 import { useMapStore } from '@/state/mapStore';
@@ -56,7 +57,10 @@ export function DemandInspector({ world }: DemandInspectorProps) {
     for (const ac of player.fleet) {
       if (ac.status === 'delivery') continue;
       const t = world.aircraft.find((x) => x.id === ac.typeId);
-      if (t && t.rangeKm > max) max = t.rangeKm;
+      if (t) {
+        const eff = computeEffectiveRangeKm(t, ac.cabinConfig);
+        if (eff > max) max = eff;
+      }
     }
     return max || 6_000;
   }, [player, world]);

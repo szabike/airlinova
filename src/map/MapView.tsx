@@ -692,15 +692,26 @@ export function MapView({ world }: MapViewProps) {
     );
   }, [homeAirportId, world]);
 
-  // Update live simulated routes dynamically
+  const routeAircraftFilter = useMapStore((s) => s.routeAircraftFilter);
+  const playerFleet = useGameStore(
+    (s) => s.game?.airlines.find((a) => a.isPlayer)?.fleet ?? [],
+  );
+  // Update live simulated routes dynamically (with optional aircraft family filter)
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !world || !styleReadyRef.current) return;
     const src = map.getSource('live-routes') as maplibregl.GeoJSONSource | undefined;
     if (src) {
-      src.setData(buildLiveRoutesGeoJson(playerRoutes, world.airportsByIata));
+      const visibleRoutes = routeAircraftFilter
+        ? playerRoutes.filter((r) => {
+            const ac = playerFleet.find((f) => f.id === r.aircraftId);
+            const t = ac ? world.aircraft.find((x) => x.id === ac.typeId) : undefined;
+            return t?.family === routeAircraftFilter;
+          })
+        : playerRoutes;
+      src.setData(buildLiveRoutesGeoJson(visibleRoutes, world.airportsByIata));
     }
-  }, [playerRoutes, world]);
+  }, [playerRoutes, playerFleet, routeAircraftFilter, world]);
 
   // Update live AI rival ghost routes dynamically
   useEffect(() => {

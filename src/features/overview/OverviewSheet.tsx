@@ -3,7 +3,7 @@ import type { EconomyPhase, ObjectiveTier, WeeklyReport } from '@/sim/types';
 import { getSimWorker } from '@/sim/workerClient';
 import { useGameStore } from '@/state/gameStore';
 import { useMapStore } from '@/state/mapStore';
-import { Button, SegmentedControl, Sheet } from '@/ui';
+import { Button, SegmentedControl, Sheet, TailBadge } from '@/ui';
 import { CostMixBar } from '@/ui/charts/CostMixBar';
 import { SparklineChart } from '@/ui/charts/SparklineChart';
 import { WaterfallChart } from '@/ui/charts/WaterfallChart';
@@ -53,6 +53,7 @@ export function OverviewSheet() {
   const [tab, setTab] = useState<'summary' | 'routes' | 'board'>('summary');
   const [routeSearch, setRouteSearch] = useState('');
   const [routeFilter, setRouteFilter] = useState<'all' | 'profit' | 'loss' | 'lowload'>('all');
+  const [routeSort, setRouteSort] = useState<'profit' | 'freq' | 'load' | 'revenue'>('profit');
   const [selectedRouteIds, setSelectedRouteIds] = useState<string[]>([]);
   const [horizon, setHorizon] = useState<'projected' | 'last'>('projected');
   const [projected, setProjected] = useState<WeeklyReport | null>(null);
@@ -261,13 +262,20 @@ export function OverviewSheet() {
           <div className="ov-stack">
             {(() => {
               const q = routeSearch.trim().toLowerCase();
-              const filteredRoutes = player.routes.filter((r) => {
-                if (q && !`${r.a} ${r.b}`.toLowerCase().includes(q)) return false;
-                if (routeFilter === 'profit' && r.stats.fullyLoadedProfit < 0) return false;
-                if (routeFilter === 'loss' && r.stats.fullyLoadedProfit >= 0) return false;
-                if (routeFilter === 'lowload' && r.stats.loadFactor >= 0.65) return false;
-                return true;
-              });
+              const filteredRoutes = player.routes
+                .filter((r) => {
+                  if (q && !`${r.a} ${r.b}`.toLowerCase().includes(q)) return false;
+                  if (routeFilter === 'profit' && r.stats.fullyLoadedProfit < 0) return false;
+                  if (routeFilter === 'loss' && r.stats.fullyLoadedProfit >= 0) return false;
+                  if (routeFilter === 'lowload' && r.stats.loadFactor >= 0.65) return false;
+                  return true;
+                })
+                .sort((x, y) => {
+                  if (routeSort === 'freq') return y.freqPerWeek - x.freqPerWeek;
+                  if (routeSort === 'load') return y.stats.loadFactor - x.stats.loadFactor;
+                  if (routeSort === 'revenue') return y.stats.revenue - x.stats.revenue;
+                  return y.stats.fullyLoadedProfit - x.stats.fullyLoadedProfit;
+                });
               const allChecked =
                 filteredRoutes.length > 0 &&
                 filteredRoutes.every((r) => selectedRouteIds.includes(r.id));
@@ -300,15 +308,31 @@ export function OverviewSheet() {
                       gap: 8,
                     }}
                   >
-                    <input
-                      type="text"
-                      className="rp-dest-input"
-                      aria-label="Filter routes by airport"
-                      placeholder="Filter routes (e.g. VIE, LHR)…"
-                      style={{ maxWidth: 240 }}
-                      value={routeSearch}
-                      onChange={(e) => setRouteSearch(e.target.value)}
-                    />
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                      <input
+                        type="text"
+                        className="rp-dest-input"
+                        aria-label="Filter routes by airport"
+                        placeholder="Filter routes (e.g. VIE, LHR)…"
+                        style={{ maxWidth: 210 }}
+                        value={routeSearch}
+                        onChange={(e) => setRouteSearch(e.target.value)}
+                      />
+                      <select
+                        aria-label="Sort routes by"
+                        className="rp-dest-input"
+                        style={{ width: 'auto', minHeight: 32 }}
+                        value={routeSort}
+                        onChange={(e) =>
+                          setRouteSort(e.target.value as 'profit' | 'freq' | 'load' | 'revenue')
+                        }
+                      >
+                        <option value="profit">Sort: Profit/wk</option>
+                        <option value="freq">Sort: Weekly freq</option>
+                        <option value="load">Sort: Load factor</option>
+                        <option value="revenue">Sort: Revenue/wk</option>
+                      </select>
+                    </div>
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                       {(
                         [
@@ -489,13 +513,31 @@ export function OverviewSheet() {
                                   <button
                                     type="button"
                                     className="t-mono"
-                                    style={{ color: 'var(--tint-text)', fontWeight: 600 }}
+                                    style={{
+                                      color: 'var(--tint-text)',
+                                      fontWeight: 600,
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: 6,
+                                    }}
                                     onClick={() => {
                                       setOpen(false);
                                       setSelectedRouteId(r.id);
                                     }}
                                   >
-                                    {r.a} → {r.b}
+                                    <TailBadge
+                                      design={player.liveryDesign}
+                                      fallbackColor={player.livery}
+                                      size={16}
+                                    />
+                                    <span>
+                                      {r.viaAirportId
+                                        ? `${r.a} → ${r.viaAirportId} → ${r.b}`
+                                        : `${r.a} → ${r.b}`}
+                                      {(r.additionalAircraftIds?.length ?? 0) > 0
+                                        ? ` (+${r.additionalAircraftIds?.length})`
+                                        : ''}
+                                    </span>
                                   </button>
                                 </td>
                                 <td>{r.freqPerWeek}×</td>

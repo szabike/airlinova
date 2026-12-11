@@ -2,7 +2,7 @@ import { OPERATIONS } from '@/data/balance';
 import type { WorldDataset } from '@/data/worldLoader';
 import { getCompetitorsOnPair } from '@/sim/competition';
 import { haversineKm } from '@/sim/demand';
-import type { RoutePreviewResult, RouteRecommendation } from '@/sim/types';
+import type { CargoClass, RoutePreviewResult, RouteRecommendation } from '@/sim/types';
 import { useGameStore } from '@/state/gameStore';
 import { useMapStore } from '@/state/mapStore';
 import { AircraftGlyph, Button, Inspector, SegmentedControl } from '@/ui';
@@ -35,6 +35,8 @@ export function RoutePlannerInspector({ world }: RoutePlannerInspectorProps) {
   const showToast = useMapStore((s) => s.showToast);
 
   const [destQuery, setDestQuery] = useState('');
+  const [viaAirportId, setViaAirportId] = useState<string>('');
+  const [cargoClass, setCargoClass] = useState<CargoClass>('general');
   const [recs, setRecs] = useState<RouteRecommendation[]>([]);
   const [showLeaseFallback, setShowLeaseFallback] = useState(false);
   const [selectedRecKey, setSelectedRecKey] = useState<string>('');
@@ -100,6 +102,7 @@ export function RoutePlannerInspector({ world }: RoutePlannerInspectorProps) {
     setConfirmLossLaunch(false);
     setLaunchError(null);
     setFareUsd(null);
+    setViaAirportId('');
 
     recommendAircraft(draft.origin, draft.destination).then((list) => {
       if (cancelled) return;
@@ -133,6 +136,8 @@ export function RoutePlannerInspector({ world }: RoutePlannerInspectorProps) {
     previewRoute({
       a: draft.origin,
       b: draft.destination,
+      viaAirportId: viaAirportId || undefined,
+      cargoClass: activeRec.aircraftClass === 'freighter' ? cargoClass : undefined,
       aircraftTypeId: activeRec.aircraftTypeId,
       aircraftId: activeRec.aircraftId,
       freqPerWeek: freq,
@@ -154,6 +159,8 @@ export function RoutePlannerInspector({ world }: RoutePlannerInspectorProps) {
     draft.open,
     draft.origin,
     draft.destination,
+    viaAirportId,
+    cargoClass,
     activeRec,
     freq,
     fareUsd,
@@ -177,6 +184,8 @@ export function RoutePlannerInspector({ world }: RoutePlannerInspectorProps) {
       type: 'LAUNCH_ROUTE',
       a: draft.origin,
       b: draft.destination,
+      viaAirportId: viaAirportId || undefined,
+      cargoClass: activeRec.aircraftClass === 'freighter' ? cargoClass : undefined,
       aircraftId: activeRec.aircraftId ?? 'LEASE_NEW',
       leaseTypeId: activeRec.aircraftId ? undefined : activeRec.aircraftTypeId,
       freqPerWeek: freq,
@@ -337,6 +346,64 @@ export function RoutePlannerInspector({ world }: RoutePlannerInspectorProps) {
         {/* Step 2: Configure Aircraft, Frequency, Fare & Live P&L */}
         {destAp && preview && (
           <>
+            {/* Optional 1-Stop / Fifth-Freedom Stopover */}
+            <div className="rp-card">
+              <div className="rp-row" style={{ alignItems: 'center' }}>
+                <div>
+                  <div className="t-callout">Stopover / 1-Stop Leg</div>
+                  <div className="t-micro">
+                    {viaAirportId
+                      ? `Routing ${draft.origin} → ${viaAirportId} → ${draft.destination} (+14% 5th-freedom demand)`
+                      : 'Nonstop · add a hub stopover to extend range'}
+                  </div>
+                </div>
+                <select
+                  aria-label="Optional stopover airport"
+                  className="rp-dest-input"
+                  style={{ width: 'auto', minHeight: 30, fontSize: '0.75rem' }}
+                  value={viaAirportId}
+                  onChange={(e) => setViaAirportId(e.target.value)}
+                >
+                  <option value="">Nonstop</option>
+                  {['DXB', 'IST', 'DOH', 'SIN', 'FRA', 'LHR', 'CDG', 'JFK', 'HND', 'ICN', 'LAX']
+                    .filter((code) => code !== draft.origin && code !== draft.destination)
+                    .map((code) => {
+                      const ap = world?.airportsByIata.get(code);
+                      return (
+                        <option key={code} value={code}>
+                          Via {code} ({ap?.city ?? code})
+                        </option>
+                      );
+                    })}
+                </select>
+              </div>
+            </div>
+
+            {/* Dedicated Freighter Cargo Class Picker */}
+            {activeRec?.aircraftClass === 'freighter' && (
+              <div className="rp-card">
+                <div className="rp-row" style={{ alignItems: 'center' }}>
+                  <div>
+                    <div className="t-callout">Freighter Cargo Class</div>
+                    <div className="t-micro">
+                      Main-deck airfreight · 0 cabin crew · payload yield tier
+                    </div>
+                  </div>
+                  <select
+                    aria-label="Freighter cargo class"
+                    className="rp-dest-input"
+                    style={{ width: 'auto', minHeight: 30, fontSize: '0.75rem' }}
+                    value={cargoClass}
+                    onChange={(e) => setCargoClass(e.target.value as CargoClass)}
+                  >
+                    <option value="general">General Freight (1.0×)</option>
+                    <option value="express">Express / E-Com (1.28×)</option>
+                    <option value="coldchain">Cold Chain / Pharma (1.42×)</option>
+                  </select>
+                </div>
+              </div>
+            )}
+
             {/* Market Demand Summary */}
             <div className="rp-card">
               <div className="rp-row">
