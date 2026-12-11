@@ -12,6 +12,7 @@ import {
   START,
   TIME,
 } from '@/data/balance';
+import { formatCountryRegistration } from '@/data/registrationPrefixes';
 import type { AircraftType, EconomyPhase } from '@/data/types';
 import { createInitialBoardState, stepBoardWeekly } from './board';
 import {
@@ -80,19 +81,7 @@ import type {
 } from './types';
 
 function makeRegistration(countryId: string, index: number): string {
-  const prefix =
-    countryId === 'US'
-      ? 'N'
-      : countryId === 'GB'
-        ? 'G-'
-        : countryId === 'AT'
-          ? 'OE-'
-          : `${countryId}-`;
-  const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-  const a = letters[index % letters.length] ?? 'A';
-  const b = letters[Math.floor(index / 7) % letters.length] ?? 'M';
-  const c = letters[Math.floor(index / 19) % letters.length] ?? 'R';
-  return countryId === 'US' ? `N${100 + index}AN` : `${prefix}A${a}${b}${c}`.slice(0, 6);
+  return formatCountryRegistration(countryId, index);
 }
 
 function makeAircraftInstance(params: {

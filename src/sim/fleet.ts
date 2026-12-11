@@ -330,7 +330,7 @@ export function computeHubUpgradeEligibility(
 }
 
 /**
- * Generates a deterministic pool of 10 second-hand aircraft listings.
+ * Generates a deterministic pool of 16 second-hand aircraft listings (passenger + freighters).
  */
 export function generateUsedMarket(
   week: number,
@@ -341,16 +341,21 @@ export function generateUsedMarket(
   const passengerTypes = world.aircraftList.filter(
     (t) => t.seatsMax > 0 && t.intro <= 2026 && (!t.retire || t.retire >= 2005),
   );
+  const freighterTypes = world.aircraftList.filter(
+    (t) => t.class === 'freighter' && t.intro <= 2026 && (!t.retire || t.retire >= 2005),
+  );
   let state = rngState;
   const listings: UsedAircraftListing[] = [];
 
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 16; i++) {
     const dType = nextFloat(state);
     state = dType.nextState;
     const dAge = nextFloat(state);
     state = dAge.nextState;
 
-    const acType = passengerTypes[Math.floor(dType.value * passengerTypes.length)];
+    // Guarantee at least 3 used freighters per market refresh when freighters exist
+    const pool = i >= 13 && freighterTypes.length > 0 ? freighterTypes : passengerTypes;
+    const acType = pool[Math.floor(dType.value * pool.length)];
     if (!acType) continue;
 
     const ageYears = Math.round(3 + dAge.value * 11); // 3..14 years old

@@ -17,7 +17,7 @@ import { useGameStore } from '@/state/gameStore';
 import { useMapStore } from '@/state/mapStore';
 import { AircraftGlyph, Button, SegmentedControl, Sheet } from '@/ui';
 import { formatDistance, formatInt, formatMoneyCompact, formatMoneyExact } from '@/ui/format';
-import { Minus, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Minus, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import './MarketSheet.css';
 
@@ -55,6 +55,7 @@ export function MarketSheet({ world }: MarketSheetProps) {
   const [tab, setTab] = useState<MarketTab>('new');
   const [classFilter, setClassFilter] = useState<ClassFilter>('all');
   const [brandFilter, setBrandFilter] = useState<string>('all');
+  const [brandsOpen, setBrandsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTypeId, setSelectedTypeId] = useState<string>('a320neo');
   const [orderMode, setOrderMode] = useState<'lease' | 'buy'>('lease');
@@ -74,7 +75,7 @@ export function MarketSheet({ world }: MarketSheetProps) {
     const era = game?.era ?? 'classic';
     return world.aircraft.filter(
       (ac) =>
-        ac.seatsMax > 0 &&
+        (ac.seatsMax > 0 || ac.class === 'freighter') &&
         (era === 'historical'
           ? isAircraftAvailableInYear(ac, currentYear, era)
           : ac.intro <= 2026 && (!ac.retire || ac.retire >= 2020)),
@@ -111,14 +112,15 @@ export function MarketSheet({ world }: MarketSheetProps) {
     return (game?.usedMarket ?? []).filter((listing) => {
       const acType = world?.aircraft.find((t) => t.id === listing.typeId);
       if (!acType) return false;
+      if (classFilter !== 'all' && acType.class !== classFilter) return false;
       if (brandFilter !== 'all' && acType.manufacturer !== brandFilter) return false;
       if (q) {
-        const hay = `${acType.manufacturer} ${acType.model} ${acType.family}`.toLowerCase();
+        const hay = `${acType.manufacturer} ${acType.model} ${acType.family} ${acType.class}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [game?.usedMarket, world, brandFilter, searchQuery]);
+  }, [game?.usedMarket, world, classFilter, brandFilter, searchQuery]);
 
   const selectedType = useMemo(
     () => catalog.find((c) => c.id === selectedTypeId) ?? catalog[0] ?? null,
@@ -279,52 +281,100 @@ export function MarketSheet({ world }: MarketSheetProps) {
                   )}
                 </div>
 
-                {tab === 'new' && (
+                <div
+                  className="mkt-filters"
+                  role="group"
+                  aria-label="Filter aircraft by size class"
+                >
+                  {CLASS_FILTERS.map((cf) => (
+                    <Button
+                      key={cf.id}
+                      size="sm"
+                      roleVariant="normal"
+                      aria-pressed={classFilter === cf.id}
+                      onClick={() => setClassFilter(cf.id)}
+                    >
+                      {cf.label}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Collapsible Manufacturer / Brand filter menu */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <Button
+                    size="sm"
+                    roleVariant="normal"
+                    aria-expanded={brandsOpen}
+                    aria-controls="mkt-brand-menu"
+                    trailingIcon={
+                      brandsOpen ? (
+                        <ChevronUp size={13} aria-hidden="true" />
+                      ) : (
+                        <ChevronDown size={13} aria-hidden="true" />
+                      )
+                    }
+                    onClick={() => setBrandsOpen((v) => !v)}
+                  >
+                    {brandFilter === 'all'
+                      ? `All Brands (${brandOptions.length})`
+                      : `Brand: ${brandFilter}`}
+                  </Button>
+                  {brandFilter !== 'all' && (
+                    <Button
+                      size="sm"
+                      roleVariant="plain"
+                      onClick={() => {
+                        setBrandFilter('all');
+                        setBrandsOpen(false);
+                      }}
+                    >
+                      Clear brand
+                    </Button>
+                  )}
+                </div>
+
+                {brandsOpen && (
                   <div
+                    id="mkt-brand-menu"
                     className="mkt-filters"
                     role="group"
-                    aria-label="Filter aircraft by size class"
+                    aria-label="Filter aircraft by manufacturer brand"
+                    style={{
+                      padding: 8,
+                      borderRadius: 12,
+                      background: 'var(--surface-2)',
+                      border: '1px solid var(--border-subtle)',
+                    }}
                   >
-                    {CLASS_FILTERS.map((cf) => (
+                    <Button
+                      size="sm"
+                      roleVariant="normal"
+                      aria-pressed={brandFilter === 'all'}
+                      onClick={() => {
+                        setBrandFilter('all');
+                        setBrandsOpen(false);
+                      }}
+                    >
+                      All Brands
+                    </Button>
+                    {brandOptions.map((b) => (
                       <Button
-                        key={cf.id}
+                        key={b.name}
                         size="sm"
                         roleVariant="normal"
-                        aria-pressed={classFilter === cf.id}
-                        onClick={() => setClassFilter(cf.id)}
+                        aria-pressed={brandFilter === b.name}
+                        onClick={() => {
+                          setBrandFilter(b.name);
+                          setBrandsOpen(false);
+                        }}
                       >
-                        {cf.label}
+                        {b.name} ({b.count})
                       </Button>
                     ))}
                   </div>
                 )}
-              </div>
-
-              {/* Manufacturer / Brand filter strip */}
-              <div
-                className="mkt-filters"
-                role="group"
-                aria-label="Filter aircraft by manufacturer brand"
-              >
-                <Button
-                  size="sm"
-                  roleVariant="normal"
-                  aria-pressed={brandFilter === 'all'}
-                  onClick={() => setBrandFilter('all')}
-                >
-                  All Brands
-                </Button>
-                {brandOptions.map((b) => (
-                  <Button
-                    key={b.name}
-                    size="sm"
-                    roleVariant="normal"
-                    aria-pressed={brandFilter === b.name}
-                    onClick={() => setBrandFilter(b.name)}
-                  >
-                    {b.name} ({b.count})
-                  </Button>
-                ))}
               </div>
             </div>
           )}
@@ -740,8 +790,10 @@ export function MarketSheet({ world }: MarketSheetProps) {
                         <span className="t-caption">({listing.ageYears}y old)</span>
                       </div>
                       <div className="t-caption t-num">
-                        {acType.seatsMax} seats · {formatInt(listing.blockHours)} BH · Condition{' '}
-                        {listing.conditionPct}%
+                        {acType.class === 'freighter'
+                          ? `${Math.round(acType.cargoKg / 1000)}t cargo`
+                          : `${acType.seatsMax} seats`}{' '}
+                        · {formatInt(listing.blockHours)} BH · Condition {listing.conditionPct}%
                       </div>
                     </div>
                   </div>

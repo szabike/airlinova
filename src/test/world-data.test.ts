@@ -4,7 +4,8 @@ import { AIRPORTS, FINANCE, FLEET, FUEL, OPERATIONS, START, TIME } from '@/data/
 import countriesRaw from '@/data/countries.json';
 import metadataRaw from '@/data/metadata.json';
 import metrosRaw from '@/data/metros.json';
-import type { AircraftType, Airport, Country, Metro } from '@/data/types';
+import { formatCountryRegistration } from '@/data/registrationPrefixes';
+import type { AircraftClass, AircraftType, Airport, Country, Metro } from '@/data/types';
 import { describe, expect, it } from 'vitest';
 
 const airports = airportsRaw as Airport[];
@@ -82,5 +83,69 @@ describe('Phase 0 World Data Pipeline', () => {
     expect(FLEET.leaseDepositWeeks).toBe(12);
     expect(FINANCE.bankruptcyNegativeCashWeeks).toBe(6);
     expect(FINANCE.bankruptcyMissedLoanPayments).toBe(3);
+  });
+
+  it('validates expanded passenger and freighter aircraft catalog integrity', () => {
+    expect(aircraft.length).toBeGreaterThanOrEqual(110);
+    const validClasses = new Set<AircraftClass>([
+      'turboprop',
+      'regional',
+      'narrow',
+      'wide',
+      'freighter',
+      'flagship',
+    ]);
+    const ids = new Set<string>();
+    let freighterCount = 0;
+    let passengerCount = 0;
+
+    for (const ac of aircraft) {
+      expect(ids.has(ac.id)).toBe(false);
+      ids.add(ac.id);
+      expect(validClasses.has(ac.class)).toBe(true);
+      expect(ac.manufacturer.length).toBeGreaterThan(0);
+      expect(ac.model.length).toBeGreaterThan(0);
+      expect(ac.rangeKm).toBeGreaterThan(0);
+      expect(ac.cruiseKmh).toBeGreaterThan(0);
+      expect(ac.burnLPer100Km).toBeGreaterThan(0);
+      expect(ac.runwayNeedM).toBeGreaterThan(0);
+      expect(ac.priceUsd).toBeGreaterThan(0);
+      expect(ac.leaseWeekUsd).toBeGreaterThan(0);
+      expect(ac.maintBaseWeekUsd).toBeGreaterThan(0);
+      expect(ac.cargoKg).toBeGreaterThan(0);
+      expect(ac.intro).toBeGreaterThanOrEqual(1950);
+      expect(ac.deliveryWeeks).toBeGreaterThan(0);
+      expect(ac.minLeaseWeeks).toBeGreaterThan(0);
+
+      if (ac.class === 'freighter') {
+        freighterCount += 1;
+        expect(ac.seatsMax).toBe(0);
+        expect(ac.seatsTypical).toBe(0);
+        expect(ac.cargoKg).toBeGreaterThanOrEqual(2000);
+      } else {
+        passengerCount += 1;
+        expect(ac.seatsTypical).toBeGreaterThan(0);
+        expect(ac.seatsMax).toBeGreaterThanOrEqual(ac.seatsTypical);
+      }
+    }
+
+    expect(freighterCount).toBeGreaterThanOrEqual(20);
+    expect(passengerCount).toBeGreaterThanOrEqual(90);
+  });
+
+  it('formats realistic ITU/ICAO aircraft registrations by country', () => {
+    expect(formatCountryRegistration('US', 1)).toMatch(/^N\d+AN$/);
+    expect(formatCountryRegistration('GB', 1)).toMatch(/^G-[A-Z]{4}$/);
+    expect(formatCountryRegistration('AT', 1)).toMatch(/^OE-[A-Z]{3}$/);
+    expect(formatCountryRegistration('DE', 2)).toMatch(/^D-A[A-Z]{3}$/);
+    expect(formatCountryRegistration('HU', 3)).toMatch(/^HA-[A-Z]{3}$/);
+    expect(formatCountryRegistration('JP', 4)).toMatch(/^JA\d{3}[A-Z]$/);
+    expect(formatCountryRegistration('KR', 5)).toMatch(/^HL\d{4}$/);
+    expect(formatCountryRegistration('CN', 6)).toMatch(/^B-\d{4}$/);
+    expect(formatCountryRegistration('AU', 7)).toMatch(/^VH-[A-Z]{3}$/);
+    expect(formatCountryRegistration('AE', 8)).toMatch(/^A6-[A-Z]{3}$/);
+    expect(formatCountryRegistration('SG', 9)).toMatch(/^9V-[A-Z]{3}$/);
+    expect(formatCountryRegistration('BR', 10)).toMatch(/^PR-[A-Z]{3}$/);
+    expect(formatCountryRegistration('ZZ', 1)).toMatch(/^ZZ-[A-Z]{3}$/);
   });
 });
