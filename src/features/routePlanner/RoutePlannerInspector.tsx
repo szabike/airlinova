@@ -347,60 +347,62 @@ export function RoutePlannerInspector({ world }: RoutePlannerInspectorProps) {
         {destAp && preview && (
           <>
             {/* Optional 1-Stop / Fifth-Freedom Stopover */}
-            <div className="rp-card">
-              <div className="rp-row" style={{ alignItems: 'center' }}>
-                <div>
-                  <div className="t-callout">Stopover / 1-Stop Leg</div>
-                  <div className="t-micro">
-                    {viaAirportId
-                      ? `Routing ${draft.origin} → ${viaAirportId} → ${draft.destination} (+14% 5th-freedom demand)`
-                      : 'Nonstop · add a hub stopover to extend range'}
-                  </div>
+            <div
+              className="rp-card"
+              style={{ display: 'flex', flexDirection: 'column', gap: 6 }}
+            >
+              <div>
+                <div className="t-callout">Stopover / 1-Stop Leg</div>
+                <div className="t-micro">
+                  {viaAirportId
+                    ? `Routing ${draft.origin} → ${viaAirportId} → ${draft.destination} (+14% 5th-freedom demand)`
+                    : 'Nonstop · add a hub stopover to extend range'}
                 </div>
-                <select
-                  aria-label="Optional stopover airport"
-                  className="rp-dest-input"
-                  style={{ width: 'auto', minHeight: 30, fontSize: '0.75rem' }}
-                  value={viaAirportId}
-                  onChange={(e) => setViaAirportId(e.target.value)}
-                >
-                  <option value="">Nonstop</option>
-                  {['DXB', 'IST', 'DOH', 'SIN', 'FRA', 'LHR', 'CDG', 'JFK', 'HND', 'ICN', 'LAX']
-                    .filter((code) => code !== draft.origin && code !== draft.destination)
-                    .map((code) => {
-                      const ap = world?.airportsByIata.get(code);
-                      return (
-                        <option key={code} value={code}>
-                          Via {code} ({ap?.city ?? code})
-                        </option>
-                      );
-                    })}
-                </select>
               </div>
+              <select
+                aria-label="Optional stopover airport"
+                className="rp-dest-input"
+                style={{ width: '100%', minHeight: 32, fontSize: '0.75rem' }}
+                value={viaAirportId}
+                onChange={(e) => setViaAirportId(e.target.value)}
+              >
+                <option value="">Nonstop</option>
+                {['DXB', 'IST', 'DOH', 'SIN', 'FRA', 'LHR', 'CDG', 'JFK', 'HND', 'ICN', 'LAX']
+                  .filter((code) => code !== draft.origin && code !== draft.destination)
+                  .map((code) => {
+                    const ap = world?.airportsByIata.get(code);
+                    return (
+                      <option key={code} value={code}>
+                        Via {code} ({ap?.city ?? code})
+                      </option>
+                    );
+                  })}
+              </select>
             </div>
 
             {/* Dedicated Freighter Cargo Class Picker */}
             {activeRec?.aircraftClass === 'freighter' && (
-              <div className="rp-card">
-                <div className="rp-row" style={{ alignItems: 'center' }}>
-                  <div>
-                    <div className="t-callout">Freighter Cargo Class</div>
-                    <div className="t-micro">
-                      Main-deck airfreight · 0 cabin crew · payload yield tier
-                    </div>
+              <div
+                className="rp-card"
+                style={{ display: 'flex', flexDirection: 'column', gap: 6 }}
+              >
+                <div>
+                  <div className="t-callout">Freighter Cargo Class</div>
+                  <div className="t-micro">
+                    Main-deck airfreight · 0 cabin crew · payload yield tier
                   </div>
-                  <select
-                    aria-label="Freighter cargo class"
-                    className="rp-dest-input"
-                    style={{ width: 'auto', minHeight: 30, fontSize: '0.75rem' }}
-                    value={cargoClass}
-                    onChange={(e) => setCargoClass(e.target.value as CargoClass)}
-                  >
-                    <option value="general">General Freight (1.0×)</option>
-                    <option value="express">Express / E-Com (1.28×)</option>
-                    <option value="coldchain">Cold Chain / Pharma (1.42×)</option>
-                  </select>
                 </div>
+                <select
+                  aria-label="Freighter cargo class"
+                  className="rp-dest-input"
+                  style={{ width: '100%', minHeight: 32, fontSize: '0.75rem' }}
+                  value={cargoClass}
+                  onChange={(e) => setCargoClass(e.target.value as CargoClass)}
+                >
+                  <option value="general">General Freight (1.0×)</option>
+                  <option value="express">Express / E-Com (1.28×)</option>
+                  <option value="coldchain">Cold Chain / Pharma (1.42×)</option>
+                </select>
               </div>
             )}
 

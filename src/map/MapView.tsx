@@ -49,6 +49,7 @@ function criticallyDampedEase(t: number): number {
 export function MapView({ world }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
+  const lastCameraIdRef = useRef<number>(0);
   const styleReadyRef = useRef(false);
   const currentThemeRef = useRef<MapTheme>('light');
 
@@ -59,7 +60,6 @@ export function MapView({ world }: MapViewProps) {
   const selectedAirportId = useMapStore((s) => s.selectedAirportId);
   const homeAirportId = useMapStore((s) => s.homeAirportId);
   const inspectorOpen = useMapStore((s) => s.inspectorOpen);
-  const inspectorSide = useMapStore((s) => s.inspectorSide);
   const worldLayers = useMapStore((s) => s.worldLayers);
   const interfaceLayers = useMapStore((s) => s.interfaceLayers);
   const uiHidden = useMapStore((s) => s.uiHidden);
@@ -853,19 +853,23 @@ export function MapView({ world }: MapViewProps) {
     );
   }, [selectedAirportId, world]);
 
-  // Execute smooth interruptible camera requests
+  // Execute smooth interruptible camera requests (once per request ID — never re-fire on Settings toggles)
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !cameraRequest) return;
+    if (lastCameraIdRef.current === cameraRequest.id) return;
+    lastCameraIdRef.current = cameraRequest.id;
 
+    const currentInspectorSide = useMapStore.getState().inspectorSide;
+    const isReducedMotion = resolveReducedMotion(useThemeStore.getState().reduceMotion);
     const isDesktop = window.innerWidth >= 1024;
     const padOffset = cameraRequest.withInspectorOffset && isDesktop ? 400 : 0;
     const padding =
       padOffset > 0
-        ? inspectorSide === 'trailing'
-          ? { top: 72, bottom: 84, left: 24, right: padOffset }
-          : { top: 72, bottom: 84, left: padOffset, right: 196 }
-        : { top: 72, bottom: 84, left: 24, right: 24 };
+        ? currentInspectorSide === 'trailing'
+          ? { top: 72, bottom: 102, left: 200, right: padOffset }
+          : { top: 72, bottom: 102, left: padOffset, right: 200 }
+        : { top: 72, bottom: 102, left: 24, right: 24 };
 
     map.flyTo({
       center: [cameraRequest.lon, cameraRequest.lat],
@@ -873,11 +877,11 @@ export function MapView({ world }: MapViewProps) {
       bearing: cameraRequest.bearing ?? map.getBearing(),
       pitch: cameraRequest.pitch ?? map.getPitch(),
       padding,
-      duration: reducedMotion ? 0 : 520,
+      duration: isReducedMotion ? 0 : 520,
       easing: criticallyDampedEase,
       essential: true,
     });
-  }, [cameraRequest, inspectorSide, reducedMotion]);
+  }, [cameraRequest]);
 
   // Global keyboard map navigation
   useEffect(() => {
