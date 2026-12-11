@@ -1,6 +1,6 @@
 import { Button } from '@/ui';
-import { ExternalLink, GitCommitHorizontal } from 'lucide-react';
-import { useState } from 'react';
+import { ExternalLink, GitCommitHorizontal, RefreshCw } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 import { SiteFooter, SiteHeader } from './SiteHeader';
 import type { AppRoute } from './SiteHeader';
 
@@ -12,91 +12,90 @@ interface DevlogPageProps {
 type DevlogTag = 'all' | 'simulation' | 'fleet' | 'ui';
 
 const GITHUB_REPO = 'https://github.com/szabike/airlinova';
+const GITHUB_COMMITS_API = 'https://api.github.com/repos/szabike/airlinova/commits?per_page=30';
 
 interface DevlogEntry {
   id: string;
   date: string;
-  version: string;
   commitSha: string;
+  commitUrl: string;
+  author?: string;
   tag: Exclude<DevlogTag, 'all'>;
   title: string;
   summary: string;
   bullets: string[];
 }
 
-const DEVLOG_ENTRIES: readonly DevlogEntry[] = [
+interface GitHubCommitItem {
+  sha: string;
+  html_url: string;
+  commit: {
+    message: string;
+    author?: {
+      name?: string;
+      date?: string;
+    };
+  };
+  author?: {
+    login?: string;
+  } | null;
+}
+
+const FALLBACK_ENTRIES: readonly DevlogEntry[] = [
   {
-    id: 'livery-disable',
-    date: 'December 2026',
-    version: 'v0.5.1',
-    commitSha: '03f9240',
-    tag: 'ui',
-    title: 'Temporarily Disabled Livery Studio & Streamlined Brand Color Selection',
-    summary:
-      'Paused the Livery Studio editor while it undergoes further design polish, keeping clean Brand Color selection active in the Airline Creator.',
-    bullets: [
-      'Replaced the Livery Studio editor in Marketing and Airline Creator with a clean "Coming soon" indicator.',
-      'Preserved brand color swatches plus custom color support in Airline Creator.',
-    ],
-  },
-  {
-    id: 'frontdoor-creator',
-    date: 'December 2026',
-    version: 'v0.5.0',
-    commitSha: '4bf6427',
-    tag: 'ui',
-    title: 'Homepage, Devlog, FAQ & Dedicated Airline Creator',
-    summary:
-      'Airlinova now opens with a clean public front door, searchable FAQ, GitHub-linked Devlog, and a full-page Airline Creator studio.',
-    bullets: [
-      'Added a dedicated Airline Creator (/create) featuring an embedded 4,009-airport Home Hub selector and Difficulty/Competition configurator.',
-      'Connected the Homepage Play button and the in-game New Game menu action directly into the Airline Creator.',
-      'Added automatic Continue Saved Airline detection from local IndexedDB storage.',
-    ],
-  },
-  {
-    id: 'stopover-reduce-motion-fix',
-    date: 'December 2026',
-    version: 'v0.4.2',
-    commitSha: '4375260',
-    tag: 'ui',
-    title: 'Stopover Dropdown Layout & Reduce Motion Camera Fix',
-    summary:
-      'Fixed two usability bugs reported during desktop testing: stopover dropdown card overflow and accidental map zoom when toggling Reduce Motion.',
-    bullets: [
-      'Stacked the Stopover / 1-Stop Leg and Freighter Cargo Class selectors vertically at 100% card width.',
-      'Guarded MapView camera requests with a handled-ID ref so Settings toggles never re-trigger map flyTo animations.',
-    ],
-  },
-  {
-    id: 'four-step-expansion',
-    date: 'December 2026',
-    version: 'v0.4.0',
-    commitSha: 'a907baa',
+    id: '72d88e9',
+    date: 'Dec 11, 2026',
+    commitSha: '72d88e9',
+    commitUrl: `${GITHUB_REPO}/commit/72d88e9`,
     tag: 'fleet',
-    title: 'Dynamic Payload Range, 1-Stop Routes, Multi-Aircraft Trunks & Dedicated Freighters',
+    title: 'Expand aircraft catalog with passenger and freighter planes, ITU tail prefixes, and market filters',
     summary:
-      'Major desktop-first aviation depth update expanding fleet customization, network routing, and airfreight operations.',
-    bullets: [
-      'Dynamic payload-to-range physics: lighter premium cabins unlock up to +12% extra range, with 1-click cabin presets (All-Economy, Balanced, Long-Haul) and a Fully Scheduled aircraft lock.',
-      '1-Stop / fifth-freedom stopover legs (A → VIA → B) rendered as two-segment great-circle arcs plus multi-aircraft uniform assignment on high-frequency trunk routes.',
-      'Dedicated Freighter cargo operations (737-800BCF, 767-300F, 777F, A350F) with General, Express, and Cold Chain cargo classes and 0 cabin crew requirement.',
-    ],
+      'Expanded Airlinova with dedicated freighters, regional/narrowbody/widebody jets, global ITU registration prefixes, Second-Hand categories, and a collapsible brand menu.',
+    bullets: [],
   },
   {
-    id: 'day-night-logo',
-    date: 'December 2026',
-    version: 'v0.3.2',
-    commitSha: 'c70db59',
-    tag: 'ui',
-    title: 'Collision-Free Chrome, Laser-Aligned TopBar & Day/Night Planet Logos',
+    id: '8a3d9e0',
+    date: 'Dec 11, 2026',
+    commitSha: '8a3d9e0',
+    commitUrl: `${GITHUB_REPO}/commit/8a3d9e0`,
+    tag: 'simulation',
+    title: 'Start new games with zero aircraft so players build from scratch',
     summary:
-      'Overhauled floating panel clearances across mobile, tablet, and desktop and introduced adaptive Day-Planet and Night-Planet branding.',
-    bullets: [
-      'Docked the Lenses rail on the opposite edge of floating Inspectors and introduced dynamic bottom clearance above the Action Dock and Ticker.',
-      'Harmonized every TopBar control to an exact 34px height with 0.00px vertical center offset.',
-      'Added frameless Day-Planet (sunlit white) and Night-Planet (obsidian) logos that automatically switch with Light and Dark themes.',
-    ],
+      'Every new airline now starts with 0 aircraft, directing players straight to the Aircraft Market to lease or buy their first jet.',
+    bullets: [],
+  },
+  {
+    id: '484bcaf',
+    date: 'Dec 11, 2026',
+    commitSha: '484bcaf',
+    commitUrl: `${GITHUB_REPO}/commit/484bcaf`,
+    tag: 'ui',
+    title: 'Fit custom color picker onto one line and give Sandbox Mode its own setting row',
+    summary:
+      'Refined the Airline Creator brand color row and separated Sandbox Mode into its own clear setting.',
+    bullets: [],
+  },
+  {
+    id: 'e44ce68',
+    date: 'Dec 11, 2026',
+    commitSha: 'e44ce68',
+    commitUrl: `${GITHUB_REPO}/commit/e44ce68`,
+    tag: 'ui',
+    title: 'Redesign custom color picker to match Airlinova glass UI and remove em-dashes',
+    summary:
+      'Built a Liquid Glass color picker popover and standardized copy formatting across the entire codebase.',
+    bullets: [],
+  },
+  {
+    id: 'a907baa',
+    date: 'Dec 10, 2026',
+    commitSha: 'a907baa',
+    commitUrl: `${GITHUB_REPO}/commit/a907baa`,
+    tag: 'fleet',
+    title: 'Dynamic payload range, 1-stop routes, multi-aircraft trunks, and dedicated freighters',
+    summary:
+      'Major aviation depth update adding payload-to-range physics, fifth-freedom stopover legs, multi-aircraft route assignment, and airfreight operations.',
+    bullets: [],
   },
 ];
 
@@ -107,10 +106,82 @@ const TAG_FILTERS: { id: DevlogTag; label: string }[] = [
   { id: 'ui', label: 'UI & Design' },
 ];
 
+function classifyCommit(message: string): Exclude<DevlogTag, 'all'> {
+  const lower = message.toLowerCase();
+  if (
+    /\b(aircraft|plane|fleet|freighter|cargo|cabin|route|stopover|market|tail|prefix|livery)\b/.test(
+      lower,
+    )
+  ) {
+    return 'fleet';
+  }
+  if (
+    /\b(sim|engine|week|finance|loan|fuel|bankrupt|rival|ai|zero aircraft|scratch|seed|economics)\b/.test(
+      lower,
+    )
+  ) {
+    return 'simulation';
+  }
+  return 'ui';
+}
+
+function formatCommitDate(iso?: string): string {
+  if (!iso) return 'Recent';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return 'Recent';
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function parseGitHubCommits(items: GitHubCommitItem[]): DevlogEntry[] {
+  return items.map((item) => {
+    const lines = item.commit.message
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    const title = lines[0] ?? 'Update';
+    const bodyLines = lines.slice(1).map((l) => l.replace(/^[-*•]\s*/, ''));
+    const shortSha = item.sha.slice(0, 7);
+    return {
+      id: item.sha,
+      date: formatCommitDate(item.commit.author?.date),
+      commitSha: shortSha,
+      commitUrl: item.html_url || `${GITHUB_REPO}/commit/${shortSha}`,
+      author: item.author?.login ?? item.commit.author?.name,
+      tag: classifyCommit(item.commit.message),
+      title,
+      summary: bodyLines.length === 1 ? (bodyLines[0] ?? '') : '',
+      bullets: bodyLines.length > 1 ? bodyLines : [],
+    };
+  });
+}
+
 export function DevlogPage({ onNavigate, hasSavedGame }: DevlogPageProps) {
   const [tag, setTag] = useState<DevlogTag>('all');
-  const visible =
-    tag === 'all' ? DEVLOG_ENTRIES : DEVLOG_ENTRIES.filter((entry) => entry.tag === tag);
+  const [entries, setEntries] = useState<readonly DevlogEntry[]>(FALLBACK_ENTRIES);
+  const [syncState, setSyncState] = useState<'loading' | 'live' | 'fallback'>('loading');
+
+  const loadCommits = useCallback(async () => {
+    setSyncState('loading');
+    try {
+      const res = await fetch(GITHUB_COMMITS_API, {
+        headers: { Accept: 'application/vnd.github+json' },
+      });
+      if (!res.ok) throw new Error(`GitHub API ${res.status}`);
+      const data = (await res.json()) as GitHubCommitItem[];
+      if (!Array.isArray(data) || data.length === 0) throw new Error('Empty commit list');
+      setEntries(parseGitHubCommits(data));
+      setSyncState('live');
+    } catch {
+      setEntries(FALLBACK_ENTRIES);
+      setSyncState('fallback');
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadCommits();
+  }, [loadCommits]);
+
+  const visible = tag === 'all' ? entries : entries.filter((entry) => entry.tag === tag);
 
   return (
     <div className="site-page">
@@ -130,24 +201,53 @@ export function DevlogPage({ onNavigate, hasSavedGame }: DevlogPageProps) {
           <div>
             <h1 className="page-head__title">Development Log</h1>
             <p className="page-head__sub">
-              Every major milestone, simulation upgrade, and bug fix - linked directly to its
-              commit on GitHub.
+              Automatically synced with the Airlinova GitHub repository so every pushed commit
+              appears here live.
             </p>
           </div>
-          <a
-            href={`${GITHUB_REPO}/commits/main`}
-            target="_blank"
-            rel="noreferrer"
-            className="btn btn--normal btn--sm btn--capsule"
-            style={{ textDecoration: 'none' }}
-          >
-            <GitCommitHorizontal size={14} strokeWidth={1.75} aria-hidden="true" />
-            <span>Full commit history on GitHub</span>
-            <ExternalLink size={12} strokeWidth={1.75} aria-hidden="true" />
-          </a>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+            <Button
+              size="sm"
+              roleVariant="normal"
+              disabled={syncState === 'loading'}
+              leadingIcon={<RefreshCw size={13} aria-hidden="true" />}
+              onClick={() => void loadCommits()}
+            >
+              {syncState === 'loading' ? 'Syncing…' : 'Refresh'}
+            </Button>
+            <a
+              href={`${GITHUB_REPO}/commits/main`}
+              target="_blank"
+              rel="noreferrer"
+              className="btn btn--normal btn--sm"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                textDecoration: 'none',
+                padding: '0 12px',
+                height: 32,
+                borderRadius: 999,
+                border: '1px solid var(--border-subtle)',
+                background: 'var(--surface-2)',
+                color: 'var(--label)',
+                fontSize: 13,
+                fontWeight: 500,
+              }}
+            >
+              <GitCommitHorizontal size={14} aria-hidden="true" />
+              All GitHub Commits
+              <ExternalLink size={12} aria-hidden="true" />
+            </a>
+          </div>
         </div>
 
-        <div className="filter-pill-row" role="group" aria-label="Filter devlog entries">
+        <div
+          className="devlog-filters"
+          role="group"
+          aria-label="Filter development log"
+          style={{ alignItems: 'center' }}
+        >
           {TAG_FILTERS.map((f) => (
             <Button
               key={f.id}
@@ -159,42 +259,57 @@ export function DevlogPage({ onNavigate, hasSavedGame }: DevlogPageProps) {
               {f.label}
             </Button>
           ))}
+          <span className="t-micro" style={{ color: 'var(--label-3)', marginLeft: 'auto' }}>
+            {syncState === 'live'
+              ? `Live from GitHub · ${entries.length} commits`
+              : syncState === 'loading'
+                ? 'Loading latest GitHub commits…'
+                : 'Offline snapshot (connect to sync live GitHub commits)'}
+          </span>
         </div>
 
         <div className="devlog-list">
           {visible.map((entry) => (
-            <article key={entry.id} className="devlog-entry">
-              <div
-                className="devlog-entry__meta"
-                style={{ justifyContent: 'space-between', width: '100%' }}
-              >
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                  <span className="devlog-badge">{entry.version}</span>
-                  <span className="t-caption">{entry.date}</span>
-                </div>
+            <article key={entry.id} className="content-card devlog-card">
+              <div className="devlog-card__meta">
+                <span className="devlog-card__badge">{entry.tag}</span>
+                <span>{entry.date}</span>
+                {entry.author && <span>· {entry.author}</span>}
                 <a
-                  href={`${GITHUB_REPO}/commit/${entry.commitSha}`}
+                  href={entry.commitUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="btn btn--plain btn--sm"
-                  style={{ textDecoration: 'none', color: 'var(--tint-text)' }}
+                  className="t-num"
+                  style={{
+                    marginLeft: 'auto',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4,
+                    color: 'var(--tint-text)',
+                    textDecoration: 'none',
+                    fontWeight: 600,
+                  }}
                 >
-                  <GitCommitHorizontal size={13} strokeWidth={1.75} aria-hidden="true" />
-                  <span className="t-mono">{entry.commitSha}</span>
-                  <ExternalLink size={12} strokeWidth={1.75} aria-hidden="true" />
+                  <GitCommitHorizontal size={13} aria-hidden="true" />
+                  {entry.commitSha}
+                  <ExternalLink size={11} aria-hidden="true" />
                 </a>
               </div>
               <h2 className="t-title-2" style={{ margin: 0 }}>
                 {entry.title}
               </h2>
-              <p className="t-body" style={{ margin: '6px 0 0', color: 'var(--label-2)' }}>
-                {entry.summary}
-              </p>
-              <ul className="devlog-entry__bullets">
-                {entry.bullets.map((b) => (
-                  <li key={b}>{b}</li>
-                ))}
-              </ul>
+              {entry.summary && (
+                <p className="t-body" style={{ margin: 0, color: 'var(--label-2)' }}>
+                  {entry.summary}
+                </p>
+              )}
+              {entry.bullets.length > 0 && (
+                <ul>
+                  {entry.bullets.map((b) => (
+                    <li key={b}>{b}</li>
+                  ))}
+                </ul>
+              )}
             </article>
           ))}
         </div>

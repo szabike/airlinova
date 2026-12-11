@@ -717,6 +717,26 @@ export function MarketSheet({ world }: MarketSheetProps) {
 
                 <div className="rp-card">
                   <div className="rp-row">
+                    <span className="t-caption">
+                      {selectedType.class === 'freighter' ? 'Fuel / 100 t-km' : 'Fuel / 100 seat-km'}
+                    </span>
+                    <span className="t-callout t-num">
+                      {selectedType.class === 'freighter'
+                        ? `${(selectedType.burnLPer100Km / Math.max(1, selectedType.cargoKg / 1000)).toFixed(2)} L`
+                        : `${(selectedType.burnLPer100Km / Math.max(1, selectedType.seatsMax)).toFixed(2)} L`}
+                    </span>
+                  </div>
+                  <div className="rp-row">
+                    <span className="t-caption">
+                      {selectedType.class === 'freighter' ? 'Lease / tonne' : 'Lease / seat'}
+                    </span>
+                    <span className="t-callout t-num">
+                      {selectedType.class === 'freighter'
+                        ? `${formatMoneyExact(Math.round(leaseWeek / Math.max(1, selectedType.cargoKg / 1000)))}/wk`
+                        : `${formatMoneyExact(Math.round(leaseWeek / Math.max(1, selectedType.seatsMax)))}/wk`}
+                    </span>
+                  </div>
+                  <div className="rp-row">
                     <span className="t-caption">Upfront due today</span>
                     <span className="t-headline t-num">
                       {formatMoneyExact(
