@@ -1,5 +1,5 @@
 /* ============================================================================
- * Meridian Typography System — Apple HIG Scale + Size-Specific Tracking
+ * Meridian Typography System - Apple HIG Scale + Size-Specific Tracking
  * ============================================================================
  * Never bundles SF Pro. Uses native Apple system stack with self-hosted Inter
  * Variable as the fallback on Windows/Linux. Data text floor: 12px.
@@ -76,7 +76,7 @@ body {
 }
 
 .t-callout {
-  font-size: 0.75rem; /* 12px — data floor */
+  font-size: 0.75rem; /* 12px - data floor */
   line-height: 0.9375rem; /* 15px */
   font-weight: 500;
   letter-spacing: var(--tracking-12);

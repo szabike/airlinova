@@ -95,7 +95,7 @@ export function NewGameSheet({ world }: NewGameSheetProps) {
       requestCamera({ lon: ap.lon, lat: ap.lat, zoom: 3.4, bearing: 0, pitch: 0 });
     }
     showToast(
-      `${name.trim() || 'Airlinova'} launched at ${chosenHome} — click Open route to begin.`,
+      `${name.trim() || 'Airlinova'} launched at ${chosenHome} - click Open route to begin.`,
     );
   };
 
@@ -225,7 +225,7 @@ export function NewGameSheet({ world }: NewGameSheetProps) {
                     <span className="t-mono" style={{ marginRight: 6, color: 'var(--tint-text)' }}>
                       {ap.iata}
                     </span>
-                    {ap.city} — {ap.name}
+                    {ap.city} - {ap.name}
                   </span>
                   <span className="t-caption">{ap.tier}</span>
                 </button>

@@ -66,6 +66,7 @@ import { nextFloat, nextNormal, normalizeSeed } from './rng';
 import type {
   Aircraft,
   Airline,
+  CabinConfig,
   EconomyState,
   FuelState,
   GameState,
@@ -107,8 +108,25 @@ function makeAircraftInstance(params: {
   leaseRemainingWeeks: number;
   deliveryWeeksLeft: number;
   installments?: PurchaseInstallment[];
+  cabinConfig?: CabinConfig;
 }): Aircraft {
-  const cfg = defaultCabinConfig(params.acType.seatsMax);
+  const candidate = params.cabinConfig;
+  const cfg =
+    candidate &&
+    params.acType.seatsMax > 0 &&
+    candidate.economy >= 0 &&
+    candidate.premium >= 0 &&
+    candidate.business >= 0 &&
+    candidate.first >= 0 &&
+    computeCabinTotalSeats(candidate) > 0 &&
+    computeCabinFloorUsed(candidate) <= params.acType.seatsMax + 0.05
+      ? {
+          economy: Math.round(candidate.economy),
+          premium: Math.round(candidate.premium),
+          business: Math.round(candidate.business),
+          first: Math.round(candidate.first),
+        }
+      : defaultCabinConfig(params.acType.seatsMax);
   return {
     id: params.id,
     typeId: params.acType.id,
@@ -116,7 +134,7 @@ function makeAircraftInstance(params: {
     ownership: params.ownership,
     ageWeeks: params.ageWeeks,
     blockHours: params.blockHours,
-    seatsEconomy: params.acType.seatsMax,
+    seatsEconomy: computeCabinTotalSeats(cfg) || params.acType.seatsMax,
     cabinConfig: cfg,
     status: params.status,
     leaseWeekUsd: params.leaseWeekUsd,
@@ -751,6 +769,11 @@ export function applyPlayerOrder(
     }
     const qty = Math.max(1, Math.min(20, Math.round(order.quantity)));
     const discount = order.mode === 'buy' ? computeBulkDiscount(qty) : 0;
+    const customRegClean = order.customReg?.trim().toUpperCase().slice(0, 10) ?? '';
+    const formatReg = (index: number) => {
+      if (!customRegClean) return makeRegistration(homeCountry, player.fleet.length + 1);
+      return qty === 1 ? customRegClean : `${customRegClean}-${String(index + 1).padStart(2, '0')}`;
+    };
 
     if (order.mode === 'lease') {
       const leaseWeek = Math.round(acType.leaseWeekUsd * state.economy.leaseRateMultiplier);
@@ -771,7 +794,7 @@ export function applyPlayerOrder(
           makeAircraftInstance({
             id,
             acType,
-            reg: makeRegistration(homeCountry, player.fleet.length + 1),
+            reg: formatReg(i),
             ownership: 'leased',
             ageWeeks: 0,
             blockHours: 0,
@@ -780,6 +803,7 @@ export function applyPlayerOrder(
             leaseDepositUsd: depositPer,
             leaseRemainingWeeks: acType.minLeaseWeeks,
             deliveryWeeksLeft: deliveryWait,
+            cabinConfig: order.cabinConfig,
           }),
         );
       }
@@ -816,7 +840,7 @@ export function applyPlayerOrder(
         makeAircraftInstance({
           id,
           acType,
-          reg: makeRegistration(homeCountry, player.fleet.length + 1),
+          reg: formatReg(i),
           ownership: 'ordered',
           ageWeeks: 0,
           blockHours: 0,
@@ -826,6 +850,7 @@ export function applyPlayerOrder(
           leaseRemainingWeeks: 0,
           deliveryWeeksLeft: deliveryWait,
           installments,
+          cabinConfig: order.cabinConfig,
         }),
       );
     }
@@ -1690,7 +1715,7 @@ export function stepWeek(
     const prevProfit = route.stats.fullyLoadedProfit;
 
     if (ac.status === 'maintenance' || ac.status === 'delivery') {
-      // Grounded during maintenance — zero revenue and zero variable flying cost
+      // Grounded during maintenance - zero revenue and zero variable flying cost
       route.stats = {
         ...route.stats,
         pax: 0,
@@ -1850,7 +1875,7 @@ export function stepWeek(
         week: state.week,
         severity: 'important',
         title: `Heavy check due: ${ac.reg}`,
-        detail: `${isDCheckDue(ac) ? 'D-check' : 'C-check'} overdue — book in Fleet inspector to prevent OTP loss.`,
+        detail: `${isDCheckDue(ac) ? 'D-check' : 'C-check'} overdue - book in Fleet inspector to prevent OTP loss.`,
       });
     }
   }

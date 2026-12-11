@@ -1,8 +1,8 @@
 /* ============================================================================
- * Meridian Design Tokens — Apple HIG & Liquid Glass Semantic System
+ * Meridian Design Tokens - Apple HIG & Liquid Glass Semantic System
  * ============================================================================
  * Verified system palette from Apple HIG (light, dark, increased contrast).
- * Components MUST consume semantic tokens only — never raw hex literals.
+ * Components MUST consume semantic tokens only - never raw hex literals.
  */
 
 :root {
@@ -28,7 +28,7 @@
   --surface-2: #e9e9ef;
   --surface-3: #dedee6;
 
-  /* ── Semantic Labels (Apple iOS/macOS defaults — unverified opacities) ── */
+  /* ── Semantic Labels (Apple iOS/macOS defaults - unverified opacities) ── */
   --label: #000000;
   --label-2: rgb(44 44 50 / 0.72);
   --label-3: rgb(60 60 67 / 0.48);

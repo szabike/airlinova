@@ -83,7 +83,7 @@ export function OverviewSheet() {
   const topTip = advisorTips[0];
   const advisorMsg = topTip
     ? {
-        text: `${topTip.title} — ${topTip.why}`,
+        text: `${topTip.title} - ${topTip.why}`,
         cta: 'Open Advisor',
         onCta: () => {
           setOpen(false);
@@ -92,7 +92,7 @@ export function OverviewSheet() {
       }
     : (player?.routes.length ?? 0) === 0
       ? {
-          text: 'Your starter aircraft is sitting idle on the ramp — launch your first route to begin earning revenue.',
+          text: 'Your starter aircraft is sitting idle on the ramp - launch your first route to begin earning revenue.',
           cta: 'Open route',
           onCta: () => {
             setOpen(false);
@@ -218,7 +218,7 @@ export function OverviewSheet() {
     <Sheet
       open={open}
       onClose={() => setOpen(false)}
-      title={player ? `${player.name} — Overview` : 'Airline Overview'}
+      title={player ? `${player.name} - Overview` : 'Airline Overview'}
       subtitle={game ? `${formatGameWeek(game.week)} · Seed ${game.seed}` : undefined}
       detent="large"
       cancelLabel="Close"
@@ -379,7 +379,7 @@ export function OverviewSheet() {
                     >
                       <span className="t-callout" style={{ fontWeight: 600 }}>
                         {selectedRouteIds.length} route{selectedRouteIds.length === 1 ? '' : 's'}{' '}
-                        selected — Bulk Action:
+                        selected - Bulk Action:
                       </span>
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                         <Button

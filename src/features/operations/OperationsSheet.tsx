@@ -162,7 +162,7 @@ export function OperationsSheet({ world }: OperationsSheetProps) {
                 }}
               >
                 <div>
-                  <div className="t-headline">Departure Board — {player.homeAirportId}</div>
+                  <div className="t-headline">Departure Board - {player.homeAirportId}</div>
                   <div className="t-caption">Live daily departures from your primary base</div>
                 </div>
                 <Button

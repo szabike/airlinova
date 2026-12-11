@@ -24,7 +24,7 @@ const FAQ_ITEMS: readonly FaqItem[] = [
     category: 'gameplay',
     question: 'Is Airlinova real-time or turn-based?',
     answer:
-      'Airlinova is turn-based by week so you can plan calmly at your own pace. Click "Next Week" (or press N) to dispatch flights, collect ticket and cargo revenue, update crew training, and let AI rivals react — or toggle Auto-Advance in the TopBar.',
+      'Airlinova is turn-based by week so you can plan calmly at your own pace. Click "Next Week" (or press N) to dispatch flights, collect ticket and cargo revenue, update crew training, and let AI rivals react - or toggle Auto-Advance in the TopBar.',
   },
   {
     id: 'route-maturity',
@@ -80,7 +80,7 @@ const FAQ_ITEMS: readonly FaqItem[] = [
     category: 'saves',
     question: 'Where is my game saved? Do I need an account?',
     answer:
-      'No account or server is required. Everything — autosaves, 3 manual save slots, custom liveries, cabin configs, freighters, and 1-stop routes — is stored locally in your browser via IndexedDB. You can also export and import portable .json save files anytime from Save / Load.',
+      'No account or server is required. Everything - autosaves, 3 manual save slots, custom liveries, cabin configs, freighters, and 1-stop routes - is stored locally in your browser via IndexedDB. You can also export and import portable .json save files anytime from Save / Load.',
   },
   {
     id: 'offline-pwa',

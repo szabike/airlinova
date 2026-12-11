@@ -74,14 +74,6 @@ export function SiteHeader({ currentRoute, onNavigate, hasSavedGame }: SiteHeade
           >
             FAQ
           </button>
-          <button
-            type="button"
-            className="site-nav__link"
-            aria-current={currentRoute === 'create' ? 'page' : undefined}
-            onClick={() => onNavigate('create')}
-          >
-            Airline Creator
-          </button>
         </nav>
 
         <div className="site-header__actions">
@@ -100,7 +92,12 @@ export function SiteHeader({ currentRoute, onNavigate, hasSavedGame }: SiteHeade
             )}
           </Button>
           {hasSavedGame && currentRoute !== 'play' && (
-            <Button size="sm" roleVariant="normal" shape="capsule" onClick={() => onNavigate('play')}>
+            <Button
+              size="sm"
+              roleVariant="normal"
+              shape="capsule"
+              onClick={() => onNavigate('play')}
+            >
               Continue
             </Button>
           )}
@@ -123,7 +120,10 @@ export function SiteFooter({ onNavigate }: { onNavigate: (route: AppRoute) => vo
   return (
     <footer className="site-footer">
       <div className="site-footer__inner">
-        <span>Airlinova — Local-first global airline strategy. Open data by OurAirports, GeoNames &amp; World Bank.</span>
+        <span>
+          Airlinova - Local-first global airline strategy. Open data by OurAirports, GeoNames &amp;
+          World Bank.
+        </span>
         <div className="site-footer__links">
           <button type="button" onClick={() => onNavigate('home')}>
             Home
@@ -135,7 +135,7 @@ export function SiteFooter({ onNavigate }: { onNavigate: (route: AppRoute) => vo
             FAQ
           </button>
           <button type="button" onClick={() => onNavigate('create')}>
-            Airline Creator
+            Play
           </button>
           <a href="https://github.com/szabike/airlinova" target="_blank" rel="noreferrer">
             GitHub

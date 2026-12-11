@@ -1,5 +1,15 @@
 import { Button } from '@/ui';
-import { ArrowRight, Compass, Globe2, Play, ShieldCheck } from 'lucide-react';
+import {
+  ArrowRight,
+  Compass,
+  Globe2,
+  Landmark,
+  PlaneTakeoff,
+  Play,
+  Route,
+  ShieldCheck,
+  Users,
+} from 'lucide-react';
 import { SiteFooter, SiteHeader } from './SiteHeader';
 import type { AppRoute } from './SiteHeader';
 
@@ -9,30 +19,36 @@ interface HomePageProps {
   savedAirlineLabel?: string;
 }
 
-const FEATURES = [
+const PILLARS = [
   {
-    title: '3D Globe & Live Route Planner',
-    body: 'Preview great-circle arcs, 1-stop fifth-freedom stopovers, real-time demand elasticity curves, and available in-fleet aircraft before launching a single flight.',
-    image: '/screenshots/hero-route-planner.png',
-    alt: 'Airlinova 3D globe with live route planner and elasticity curve',
+    icon: Route,
+    title: '3D Globe & Smart Routing',
+    body: 'Plan nonstop trunks, 1-stop fifth-freedom routes, and multi-aircraft schedules with live great-circle arcs and demand elasticity curves.',
   },
   {
-    title: 'Global Demand Heatmap & Route Finder',
-    body: 'Scan metro-deduplicated opportunities filtered by region, fleet range, and uncontested airspace — powered by real population and GDP data.',
-    image: '/screenshots/demand-route-finder.png',
-    alt: 'Airlinova demand heatmap over Europe with Route Finder panel',
+    icon: PlaneTakeoff,
+    title: 'Fleet, Cabins & Cargo',
+    body: 'Operate 64 real passenger airliners and dedicated freighters. Customize 4-class cabins with dynamic payload-to-range physics.',
   },
   {
-    title: 'AI Rivals, Alliances & Global Competition',
-    body: 'Compete against 5 to 60 AI airlines with 6 distinct personalities, negotiate bilateral codeshares, join alliances, and buy liquidated fleets.',
-    image: '/screenshots/competition-globe.png',
-    alt: 'Airlinova light mode globe with live AI rival routes and leaderboard',
+    icon: Landmark,
+    title: 'Real Aviation Finance',
+    body: 'Manage 12-week cash forecasts, RASK/CASK unit economics, break-even load factors, corporate loans, and Jet-A fuel hedging.',
   },
   {
-    title: 'Treasury, 12-Week Forecast & Fuel Hedging',
-    body: 'Track RASK, CASK, break-even load factor, double-entry balance sheets, 12-week cash solvency projections, and Jet-A fuel hedges.',
-    image: '/screenshots/finance-forecast.png',
-    alt: 'Airlinova Finance and Treasury 12-week cash forecast view',
+    icon: Compass,
+    title: 'Global Demand Intelligence',
+    body: 'Explore metro-deduplicated route demand across 2,496 cities, filtered by region, fleet range, and open airspace.',
+  },
+  {
+    icon: Users,
+    title: 'Living AI Competition',
+    body: 'Go head-to-head against 5 to 60 AI airlines with 6 distinct personalities, global alliances, codeshares, and fleet liquidations.',
+  },
+  {
+    icon: ShieldCheck,
+    title: '100% Local-First & Private',
+    body: 'Zero accounts, zero servers, zero tracking. Every save lives in your browser with portable JSON exports and offline PWA play.',
   },
 ];
 
@@ -41,21 +57,23 @@ export function HomePage({ onNavigate, hasSavedGame, savedAirlineLabel }: HomePa
     <div className="site-page">
       <SiteHeader currentRoute="home" onNavigate={onNavigate} hasSavedGame={hasSavedGame} />
 
-      <main className="site-container">
-        {/* Hero */}
+      <main className="site-container site-container--home">
+        {/* Clean, Spacious Editorial Hero */}
         <section className="home-hero" aria-labelledby="home-hero-heading">
-          <div>
+          <div className="home-hero__copy">
             <div className="home-eyebrow">
               <Globe2 size={14} strokeWidth={2} aria-hidden="true" />
-              <span>Local-First Browser Airline Strategy · Zero Account Required</span>
+              <span>Local-First Airline Management Strategy</span>
             </div>
+
             <h1 id="home-hero-heading" className="home-hero__title">
               Command a global airline on a living 3D globe.
             </h1>
+
             <p className="home-hero__lead">
-              Build your network across 4,009 real-world airports and 64 authentic airliners — from
-              regional turboprops and dedicated freighters to 1950–2050 Historical Era campaigns.
-              Every turn runs deterministically in your browser with full offline play.
+              Build your network across 4,009 real-world airports and 64 authentic airliners - from
+              regional hops to intercontinental widebodies and dedicated freighters, running entirely
+              in your browser.
             </p>
 
             <div className="home-hero__ctas">
@@ -66,7 +84,7 @@ export function HomePage({ onNavigate, hasSavedGame, savedAirlineLabel }: HomePa
                 leadingIcon={<Play size={16} strokeWidth={2.2} aria-hidden="true" />}
                 onClick={() => onNavigate('create')}
               >
-                Play — Create Airline
+                Play
               </Button>
               {hasSavedGame && (
                 <Button
@@ -80,25 +98,6 @@ export function HomePage({ onNavigate, hasSavedGame, savedAirlineLabel }: HomePa
                 </Button>
               )}
             </div>
-
-            <div className="home-metrics" aria-label="Key simulation numbers">
-              <div className="home-metric-card">
-                <div className="home-metric-card__val">4,009</div>
-                <div className="home-metric-card__lbl">Real Airports</div>
-              </div>
-              <div className="home-metric-card">
-                <div className="home-metric-card__val">64</div>
-                <div className="home-metric-card__lbl">Aircraft &amp; Freighters</div>
-              </div>
-              <div className="home-metric-card">
-                <div className="home-metric-card__val">1950–2050</div>
-                <div className="home-metric-card__lbl">Historical Era</div>
-              </div>
-              <div className="home-metric-card">
-                <div className="home-metric-card__val">100%</div>
-                <div className="home-metric-card__lbl">Local &amp; Offline</div>
-              </div>
-            </div>
           </div>
 
           <div className="home-hero__frame">
@@ -109,19 +108,37 @@ export function HomePage({ onNavigate, hasSavedGame, savedAirlineLabel }: HomePa
           </div>
         </section>
 
-        {/* Feature Showcase */}
+        <div className="home-metrics-band" aria-label="Key simulation numbers">
+          <div className="home-metric-card">
+            <div className="home-metric-card__val">4,009</div>
+            <div className="home-metric-card__lbl">Real Airports</div>
+          </div>
+          <div className="home-metric-card">
+            <div className="home-metric-card__val">2,496</div>
+            <div className="home-metric-card__lbl">Metro Demand Pools</div>
+          </div>
+          <div className="home-metric-card">
+            <div className="home-metric-card__val">64</div>
+            <div className="home-metric-card__lbl">Aircraft &amp; Freighters</div>
+          </div>
+          <div className="home-metric-card">
+            <div className="home-metric-card__val">100%</div>
+            <div className="home-metric-card__lbl">Local &amp; Offline</div>
+          </div>
+        </div>
+
+        {/* Spacious Feature Pillars */}
         <section className="home-section" aria-labelledby="home-features-heading">
           <div className="home-section__head">
             <div>
               <h2 id="home-features-heading" className="home-section__title">
-                Built for deep aviation strategy, desktop-first
+                Deep aviation strategy, without the clutter
               </h2>
-              <p className="t-body" style={{ color: 'var(--label-2)', margin: '6px 0 0' }}>
-                Custom 4-class cabins with dynamic payload range, 1-stop fifth-freedom routes,
-                multi-aircraft trunk routes, and dedicated cargo operations.
+              <p className="t-body" style={{ color: 'var(--label-2)', margin: '8px 0 0' }}>
+                Designed desktop-first with turn-based weekly pacing and transparent unit economics.
               </p>
             </div>
-            <div style={{ display: 'flex', gap: 8 }}>
+            <div style={{ display: 'flex', gap: 10 }}>
               <Button size="sm" roleVariant="normal" onClick={() => onNavigate('devlog')}>
                 Read Devlog
               </Button>
@@ -131,20 +148,23 @@ export function HomePage({ onNavigate, hasSavedGame, savedAirlineLabel }: HomePa
             </div>
           </div>
 
-          <div className="home-showcase-grid">
-            {FEATURES.map((feat) => (
-              <article key={feat.title} className="home-feature-card">
-                <img src={feat.image} alt={feat.alt} className="home-feature-card__img" />
-                <div className="home-feature-card__body">
+          <div className="home-pillars-grid">
+            {PILLARS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <article key={item.title} className="home-pillar-card">
+                  <span className="home-pillar-card__icon" aria-hidden="true">
+                    <Icon size={19} strokeWidth={1.85} />
+                  </span>
                   <h3 className="t-title-2" style={{ margin: 0 }}>
-                    {feat.title}
+                    {item.title}
                   </h3>
-                  <p className="t-body" style={{ margin: 0, color: 'var(--label-2)' }}>
-                    {feat.body}
+                  <p className="t-body" style={{ margin: 0, color: 'var(--label-2)', lineHeight: 1.6 }}>
+                    {item.body}
                   </p>
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
         </section>
 
@@ -157,7 +177,8 @@ export function HomePage({ onNavigate, hasSavedGame, savedAirlineLabel }: HomePa
               flexWrap: 'wrap',
               alignItems: 'center',
               justifyContent: 'space-between',
-              padding: '24px 26px',
+              padding: '32px 34px',
+              gap: 20,
             }}
           >
             <div style={{ maxWidth: 620 }}>
@@ -176,22 +197,22 @@ export function HomePage({ onNavigate, hasSavedGame, savedAirlineLabel }: HomePa
                 <ShieldCheck size={14} aria-hidden="true" />
                 Private · No Login · Instant Browser Launch
               </div>
-              <h2 className="t-title-1" style={{ margin: '6px 0 4px' }}>
+              <h2 className="t-title-1" style={{ margin: '8px 0 6px' }}>
                 Ready to design your airline and pick your home hub?
               </h2>
-              <p className="t-body" style={{ margin: 0, color: 'var(--label-2)' }}>
-                Choose any of 4,009 global airports, paint your custom aircraft livery, and launch
-                your first route in under 2 minutes.
+              <p className="t-body" style={{ margin: 0, color: 'var(--label-2)', lineHeight: 1.55 }}>
+                Choose any of 4,009 global airports, configure your fleet, and launch your first
+                profitable route in under two minutes.
               </p>
             </div>
             <Button
               size="lg"
               roleVariant="primary"
               shape="capsule"
-              leadingIcon={<Compass size={16} strokeWidth={2} aria-hidden="true" />}
+              leadingIcon={<Play size={16} strokeWidth={2.2} aria-hidden="true" />}
               onClick={() => onNavigate('create')}
             >
-              Open Airline Creator
+              Play
             </Button>
           </div>
         </section>

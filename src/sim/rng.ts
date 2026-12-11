@@ -1,6 +1,6 @@
 /**
  * Pure, deterministic Mulberry32 PRNG.
- * Zero Math.random calls anywhere in src/sim — every draw advances an explicit
+ * Zero Math.random calls anywhere in src/sim - every draw advances an explicit
  * uint32 state stored inside GameState so saves and replays are 100% reproducible.
  */
 export interface RngDraw {

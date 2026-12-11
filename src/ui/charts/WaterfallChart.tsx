@@ -135,7 +135,7 @@ export function WaterfallChart({ waterfall, title = 'Where the money went' }: Wa
       >
         <span className="t-caption">
           {activeBar
-            ? `${activeBar.label}: ${formatMoneyExact(activeBar.value, true)} — ${activeBar.detail}`
+            ? `${activeBar.label}: ${formatMoneyExact(activeBar.value, true)} - ${activeBar.detail}`
             : 'Hover across bars for exact figures'}
         </span>
       </div>

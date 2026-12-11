@@ -269,7 +269,7 @@ export function RouteInspector({ world }: RouteInspectorProps) {
                           mode: 'add',
                         });
                         if (res.ok) {
-                          showToast('Added aircraft to trunk route — block-hour cap scaled.');
+                          showToast('Added aircraft to trunk route - block-hour cap scaled.');
                         } else if (res.error) {
                           showToast(res.error);
                         }

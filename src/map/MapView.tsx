@@ -853,7 +853,7 @@ export function MapView({ world }: MapViewProps) {
     );
   }, [selectedAirportId, world]);
 
-  // Execute smooth interruptible camera requests (once per request ID — never re-fire on Settings toggles)
+  // Execute smooth interruptible camera requests (once per request ID - never re-fire on Settings toggles)
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !cameraRequest) return;

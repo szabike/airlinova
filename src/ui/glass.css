@@ -128,7 +128,7 @@
   );
 }
 
-/* Content card (content layer — never glass) */
+/* Content card (content layer - never glass) */
 .content-card {
   background: var(--bg-elevated);
   border: 0.5px solid var(--separator);

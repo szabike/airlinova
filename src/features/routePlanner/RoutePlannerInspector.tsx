@@ -860,7 +860,7 @@ export function RoutePlannerInspector({ world }: RoutePlannerInspectorProps) {
               <div className="rp-loss-alert" role="alert">
                 <div className="t-callout" style={{ color: 'var(--loss-text)' }}>
                   This route is projected to lose{' '}
-                  {formatMoneyCompact(Math.abs(preview.stats.fullyLoadedProfit))}/wk — launch
+                  {formatMoneyCompact(Math.abs(preview.stats.fullyLoadedProfit))}/wk - launch
                   anyway?
                 </div>
                 <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>

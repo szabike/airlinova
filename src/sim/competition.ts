@@ -1092,7 +1092,7 @@ export function stepRivalsWeekly(
           livery: rival.livery,
           action: 'liquidate',
           airportId: rival.homeAirportId,
-          summary: `${rival.name} collapsed — liquidation sale live`,
+          summary: `${rival.name} collapsed - liquidation sale live`,
           reason: `Second insolvency forced permanent closure. ${newOffers.length} aircraft offered at book value for ${TIME.liquidationOfferWeeks} weeks.`,
         };
         decisions.push(dec);

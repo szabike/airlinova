@@ -480,7 +480,7 @@ export function FleetInspector({ world }: FleetInspectorProps) {
                             onClick={() =>
                               void handleAction(
                                 { type: 'BUYOUT_LEASED_AIRCRAFT', aircraftId: ac.id },
-                                `Bought out ${ac.reg} — lease rent eliminated.`,
+                                `Bought out ${ac.reg} - lease rent eliminated.`,
                               )
                             }
                           >

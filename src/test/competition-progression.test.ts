@@ -20,7 +20,7 @@ const world: SimWorldLookup = {
   aircraftList,
 };
 
-describe('Phase 5 — Competition, Alliances, Board & Advisor', () => {
+describe('Phase 5 - Competition, Alliances, Board & Advisor', () => {
   it('spawns 5-60 deterministic fictional AI rivals across all 6 personalities and 5 alliances', () => {
     const s1 = createInitialGameState(
       {

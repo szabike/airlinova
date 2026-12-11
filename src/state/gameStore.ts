@@ -71,6 +71,7 @@ export interface GameStoreState {
   advisorInspectorOpen: boolean;
   demandInspectorOpen: boolean;
   handbookOpen: boolean;
+  tutorialPromptOpen: boolean;
   onboardingActive: boolean;
   onboardingStep: number;
   eraModalDismissed: boolean;
@@ -114,6 +115,7 @@ export interface GameStoreState {
   setAdvisorInspectorOpen: (open: boolean) => void;
   setDemandInspectorOpen: (open: boolean) => void;
   setHandbookOpen: (open: boolean) => void;
+  setTutorialPromptOpen: (open: boolean) => void;
   setOnboardingActive: (active: boolean, resetStep?: boolean) => void;
   setOnboardingStep: (step: number) => void;
   dismissEraModal: () => void;
@@ -157,6 +159,7 @@ export const useGameStore = create<GameStoreState>()(
     advisorInspectorOpen: false,
     demandInspectorOpen: false,
     handbookOpen: false,
+    tutorialPromptOpen: false,
     onboardingActive: false,
     onboardingStep: 0,
     eraModalDismissed: false,
@@ -212,6 +215,9 @@ export const useGameStore = create<GameStoreState>()(
         d.pickingHomeOnMap = false;
         d.selectedRouteId = null;
         d.focusedRivalId = null;
+        d.tutorialPromptOpen = true;
+        d.onboardingActive = false;
+        d.onboardingStep = 0;
         d.routePlanner = {
           open: false,
           origin: config.homeAirportId,
@@ -465,6 +471,11 @@ export const useGameStore = create<GameStoreState>()(
         d.handbookOpen = open;
       }),
 
+    setTutorialPromptOpen: (open) =>
+      set((d) => {
+        d.tutorialPromptOpen = open;
+      }),
+
     setOnboardingActive: (active, resetStep) =>
       set((d) => {
         d.onboardingActive = active;
@@ -473,7 +484,7 @@ export const useGameStore = create<GameStoreState>()(
 
     setOnboardingStep: (step) =>
       set((d) => {
-        d.onboardingStep = Math.max(0, Math.min(5, step));
+        d.onboardingStep = Math.max(0, Math.min(6, step));
       }),
 
     dismissEraModal: () =>

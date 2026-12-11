@@ -43,7 +43,7 @@ export function AdvisorInspector({ world }: AdvisorInspectorProps) {
   const buildBriefingMarkdown = () => {
     if (!game || !player) return '';
     const lines = [
-      `# ${player.name} — Airline Briefing (${formatGameWeek(game.week, game.era === 'historical' ? game.startYear : undefined)})`,
+      `# ${player.name} - Airline Briefing (${formatGameWeek(game.week, game.era === 'historical' ? game.startYear : undefined)})`,
       '',
       '## Key Figures',
       `- **Home Hub:** ${player.homeAirportId}`,
@@ -77,7 +77,7 @@ export function AdvisorInspector({ world }: AdvisorInspectorProps) {
       await navigator.clipboard.writeText(md);
       showToast('Copied airline briefing to clipboard.');
     } catch {
-      showToast('Clipboard unavailable — use Download .md instead.');
+      showToast('Clipboard unavailable - use Download .md instead.');
     }
   };
 

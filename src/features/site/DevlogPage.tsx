@@ -1,4 +1,5 @@
 import { Button } from '@/ui';
+import { ExternalLink, GitCommitHorizontal } from 'lucide-react';
 import { useState } from 'react';
 import { SiteFooter, SiteHeader } from './SiteHeader';
 import type { AppRoute } from './SiteHeader';
@@ -10,10 +11,13 @@ interface DevlogPageProps {
 
 type DevlogTag = 'all' | 'simulation' | 'fleet' | 'ui';
 
+const GITHUB_REPO = 'https://github.com/szabike/airlinova';
+
 interface DevlogEntry {
   id: string;
   date: string;
   version: string;
+  commitSha: string;
   tag: Exclude<DevlogTag, 'all'>;
   title: string;
   summary: string;
@@ -22,38 +26,68 @@ interface DevlogEntry {
 
 const DEVLOG_ENTRIES: readonly DevlogEntry[] = [
   {
+    id: 'livery-disable',
+    date: 'December 2026',
+    version: 'v0.5.1',
+    commitSha: '03f9240',
+    tag: 'ui',
+    title: 'Temporarily Disabled Livery Studio & Streamlined Brand Color Selection',
+    summary:
+      'Paused the Livery Studio editor while it undergoes further design polish, keeping clean Brand Color selection active in the Airline Creator.',
+    bullets: [
+      'Replaced the Livery Studio editor in Marketing and Airline Creator with a clean "Coming soon" indicator.',
+      'Preserved brand color swatches plus custom color support in Airline Creator.',
+    ],
+  },
+  {
     id: 'frontdoor-creator',
     date: 'December 2026',
     version: 'v0.5.0',
+    commitSha: '4bf6427',
     tag: 'ui',
     title: 'Homepage, Devlog, FAQ & Dedicated Airline Creator',
     summary:
-      'Airlinova now opens with a clean public front door, searchable FAQ, chronological Devlog, and a full-page Airline Creator studio.',
+      'Airlinova now opens with a clean public front door, searchable FAQ, GitHub-linked Devlog, and a full-page Airline Creator studio.',
     bullets: [
-      'Added a dedicated Airline Creator (/create) featuring an embedded 4,009-airport Home Hub selector, live SVG Livery Studio, and Era/Difficulty configurator.',
+      'Added a dedicated Airline Creator (/create) featuring an embedded 4,009-airport Home Hub selector and Difficulty/Competition configurator.',
       'Connected the Homepage Play button and the in-game New Game menu action directly into the Airline Creator.',
       'Added automatic Continue Saved Airline detection from local IndexedDB storage.',
+    ],
+  },
+  {
+    id: 'stopover-reduce-motion-fix',
+    date: 'December 2026',
+    version: 'v0.4.2',
+    commitSha: '4375260',
+    tag: 'ui',
+    title: 'Stopover Dropdown Layout & Reduce Motion Camera Fix',
+    summary:
+      'Fixed two usability bugs reported during desktop testing: stopover dropdown card overflow and accidental map zoom when toggling Reduce Motion.',
+    bullets: [
+      'Stacked the Stopover / 1-Stop Leg and Freighter Cargo Class selectors vertically at 100% card width.',
+      'Guarded MapView camera requests with a handled-ID ref so Settings toggles never re-trigger map flyTo animations.',
     ],
   },
   {
     id: 'four-step-expansion',
     date: 'December 2026',
     version: 'v0.4.0',
+    commitSha: 'a907baa',
     tag: 'fleet',
-    title: 'Dynamic Payload Range, SVG Livery Studio, 1-Stop Routes & Dedicated Freighters',
+    title: 'Dynamic Payload Range, 1-Stop Routes, Multi-Aircraft Trunks & Dedicated Freighters',
     summary:
       'Major desktop-first aviation depth update expanding fleet customization, network routing, and airfreight operations.',
     bullets: [
       'Dynamic payload-to-range physics: lighter premium cabins unlock up to +12% extra range, with 1-click cabin presets (All-Economy, Balanced, Long-Haul) and a Fully Scheduled aircraft lock.',
-      'In-app SVG Livery Studio inside Marketing with 7 fuselage/tail templates, independent engine & winglet color pickers, and custom tail badges across fleet & routes.',
       '1-Stop / fifth-freedom stopover legs (A → VIA → B) rendered as two-segment great-circle arcs plus multi-aircraft uniform assignment on high-frequency trunk routes.',
       'Dedicated Freighter cargo operations (737-800BCF, 767-300F, 777F, A350F) with General, Express, and Cold Chain cargo classes and 0 cabin crew requirement.',
     ],
   },
   {
-    id: 'layout-day-night-logo',
+    id: 'day-night-logo',
     date: 'December 2026',
     version: 'v0.3.2',
+    commitSha: 'c70db59',
     tag: 'ui',
     title: 'Collision-Free Chrome, Laser-Aligned TopBar & Day/Night Planet Logos',
     summary:
@@ -62,22 +96,6 @@ const DEVLOG_ENTRIES: readonly DevlogEntry[] = [
       'Docked the Lenses rail on the opposite edge of floating Inspectors and introduced dynamic bottom clearance above the Action Dock and Ticker.',
       'Harmonized every TopBar control to an exact 34px height with 0.00px vertical center offset.',
       'Added frameless Day-Planet (sunlit white) and Night-Planet (obsidian) logos that automatically switch with Light and Dark themes.',
-      'Fixed MapLibre GL v6 Web Worker resolution in production builds and fixed Reduce Motion camera re-triggering.',
-    ],
-  },
-  {
-    id: 'historical-era-pwa',
-    date: 'December 2026',
-    version: 'v0.3.0',
-    tag: 'simulation',
-    title: 'Historical Era (1950–2050), Demand Route Finder, Fuel Hedging & Offline PWA',
-    summary:
-      'Expanded Airlinova into a full century-spanning airline simulator with treasury analytics and offline installability.',
-    bullets: [
-      'Added Historical Era (1950–2050) with era-accurate aircraft introductions, retirements, and century completion summary.',
-      'Upgraded Finance & Treasury with a 12-week Cash Forecast, RASK/CASK Unit Economics (Grades A–D), Balance Sheet verification, and 7 Fuel Efficiency Programmes.',
-      'Added AI competition (5–60 rivals across 6 personalities), 5 global alliances, bilateral codeshares, 8-week liquidation sales, and 22 tiered Board Objectives.',
-      'Shipped offline PWA support (service worker + manifest) and verified 25-AI / 3,000-route weekly ticks under 150 ms.',
     ],
   },
 ];
@@ -99,12 +117,34 @@ export function DevlogPage({ onNavigate, hasSavedGame }: DevlogPageProps) {
       <SiteHeader currentRoute="devlog" onNavigate={onNavigate} hasSavedGame={hasSavedGame} />
 
       <main className="site-container">
-        <div className="page-head">
-          <h1 className="page-head__title">Development Log</h1>
-          <p className="page-head__sub">
-            Every major milestone, simulation upgrade, and interface refinement shipped in
-            Airlinova.
-          </p>
+        <div
+          className="page-head"
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'flex-end',
+            justifyContent: 'space-between',
+            gap: 14,
+          }}
+        >
+          <div>
+            <h1 className="page-head__title">Development Log</h1>
+            <p className="page-head__sub">
+              Every major milestone, simulation upgrade, and bug fix - linked directly to its
+              commit on GitHub.
+            </p>
+          </div>
+          <a
+            href={`${GITHUB_REPO}/commits/main`}
+            target="_blank"
+            rel="noreferrer"
+            className="btn btn--normal btn--sm btn--capsule"
+            style={{ textDecoration: 'none' }}
+          >
+            <GitCommitHorizontal size={14} strokeWidth={1.75} aria-hidden="true" />
+            <span>Full commit history on GitHub</span>
+            <ExternalLink size={12} strokeWidth={1.75} aria-hidden="true" />
+          </a>
         </div>
 
         <div className="filter-pill-row" role="group" aria-label="Filter devlog entries">
@@ -124,9 +164,25 @@ export function DevlogPage({ onNavigate, hasSavedGame }: DevlogPageProps) {
         <div className="devlog-list">
           {visible.map((entry) => (
             <article key={entry.id} className="devlog-entry">
-              <div className="devlog-entry__meta">
-                <span className="devlog-badge">{entry.version}</span>
-                <span className="t-caption">{entry.date}</span>
+              <div
+                className="devlog-entry__meta"
+                style={{ justifyContent: 'space-between', width: '100%' }}
+              >
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                  <span className="devlog-badge">{entry.version}</span>
+                  <span className="t-caption">{entry.date}</span>
+                </div>
+                <a
+                  href={`${GITHUB_REPO}/commit/${entry.commitSha}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn btn--plain btn--sm"
+                  style={{ textDecoration: 'none', color: 'var(--tint-text)' }}
+                >
+                  <GitCommitHorizontal size={13} strokeWidth={1.75} aria-hidden="true" />
+                  <span className="t-mono">{entry.commitSha}</span>
+                  <ExternalLink size={12} strokeWidth={1.75} aria-hidden="true" />
+                </a>
               </div>
               <h2 className="t-title-2" style={{ margin: 0 }}>
                 {entry.title}

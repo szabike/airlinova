@@ -31,7 +31,7 @@ export function MapObjectsList({ world }: MapObjectsListProps) {
                 type="button"
                 onClick={() => selectAirport(ap.iata, { lon: ap.lon, lat: ap.lat, zoom: 6.2 })}
               >
-                Inspect {ap.city} ({ap.iata}) — {ap.name}
+                Inspect {ap.city} ({ap.iata}) - {ap.name}
               </button>
             </li>
           );

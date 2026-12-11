@@ -2,6 +2,8 @@ export { AircraftGlyph } from './AircraftGlyph';
 export type { AircraftGlyphProps, AircraftSizeClass } from './AircraftGlyph';
 export { Button } from './Button';
 export type { ButtonProps, ButtonRole, ButtonSize } from './Button';
+export { ColorPickerPopover } from './ColorPickerPopover';
+export type { ColorPickerPopoverProps } from './ColorPickerPopover';
 export { Glass } from './Glass';
 export type { GlassElevation, GlassProps, GlassRadius, GlassVariant } from './Glass';
 export { Inspector } from './Inspector';

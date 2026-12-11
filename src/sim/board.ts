@@ -471,7 +471,7 @@ export function stepBoardWeekly(
         week: state.week,
         severity: 'info',
         title: `Objective achieved: ${obj.title}`,
-        detail: `${obj.tier} milestone complete — Board awarded $${obj.rewardUsd.toLocaleString('en-US')}.`,
+        detail: `${obj.tier} milestone complete - Board awarded $${obj.rewardUsd.toLocaleString('en-US')}.`,
       });
     }
   }

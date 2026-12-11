@@ -2,7 +2,7 @@ import type { AircraftClass, AirportTier, HubTier } from './types';
 
 /**
  * Single source of truth for all simulation & economic balance constants.
- * Zero magic numbers in simulation modules — every tunable value lives here.
+ * Zero magic numbers in simulation modules - every tunable value lives here.
  *
  * Calibrated against the verified 737-800 worked fixture (Section 1.1):
  * - 1,100 km route, 14 round trips/wk (28 sectors), 189 seats, 79% load

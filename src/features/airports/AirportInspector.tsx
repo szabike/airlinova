@@ -66,7 +66,7 @@ export function AirportInspector({ world }: AirportInspectorProps) {
     ? distanceUnit === 'mi'
       ? `${formatInt(airport.runwayM * 3.28084)} ft`
       : `${formatInt(airport.runwayM)} m`
-    : '—';
+    : '-';
 
   const handleGateChange = async (delta: number) => {
     if (!airport) return;

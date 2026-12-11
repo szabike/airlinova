@@ -476,7 +476,7 @@ export function FinanceSheet({ world }: FinanceSheetProps) {
 
             <div className="content-card" style={{ padding: 14 }}>
               <div className="t-headline" style={{ marginBottom: 6 }}>
-                Projected Cash Balance — Next 12 Weeks
+                Projected Cash Balance - Next 12 Weeks
               </div>
               <SparklineChart
                 values={[forecast.cashNowUsd, ...forecast.rows.map((r) => r.endingCashUsd)]}
@@ -528,9 +528,9 @@ export function FinanceSheet({ world }: FinanceSheetProps) {
                       >
                         {r.aircraftInstallmentsUsd > 0
                           ? formatMoneyCompact(-r.aircraftInstallmentsUsd)
-                          : '—'}
+                          : '-'}
                       </td>
-                      <td>{r.taxUsd > 0 ? formatMoneyCompact(-r.taxUsd) : '—'}</td>
+                      <td>{r.taxUsd > 0 ? formatMoneyCompact(-r.taxUsd) : '-'}</td>
                       <td
                         style={{
                           color: r.netCashDeltaUsd >= 0 ? 'var(--profit-text)' : 'var(--loss-text)',
@@ -962,7 +962,7 @@ export function FinanceSheet({ world }: FinanceSheetProps) {
                 </div>
                 {player.loans.length === 0 ? (
                   <p className="t-caption" style={{ margin: 0 }}>
-                    Debt-free — your balance sheet carries zero loan obligations. Missing 3
+                    Debt-free - your balance sheet carries zero loan obligations. Missing 3
                     scheduled payments triggers bankruptcy.
                   </p>
                 ) : (

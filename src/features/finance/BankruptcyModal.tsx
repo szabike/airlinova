@@ -51,7 +51,7 @@ export function BankruptcyModal() {
 
           <div className="content-card" style={{ padding: 14 }}>
             <div className="t-headline" style={{ marginBottom: 6 }}>
-              Cash Timeline — What Went Wrong
+              Cash Timeline - What Went Wrong
             </div>
             <SparklineChart
               values={game.history.map((h) => h.cash)}

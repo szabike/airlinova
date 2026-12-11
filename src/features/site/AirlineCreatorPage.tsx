@@ -1,12 +1,12 @@
-import { START, TIME } from '@/data/balance';
+import { START } from '@/data/balance';
 import { loadWorldDataset } from '@/data/worldLoader';
 import type { WorldDataset } from '@/data/worldLoader';
-import type { Difficulty, GameEra } from '@/sim/types';
+import type { Difficulty } from '@/sim/types';
 import { useGameStore } from '@/state/gameStore';
 import { useMapStore } from '@/state/mapStore';
-import { Button, SegmentedControl } from '@/ui';
+import { Button, ColorPickerPopover } from '@/ui';
 import { formatInt, formatMoneyCompact } from '@/ui/format';
-import { ArrowLeft, Dices, MapPin, PlaneTakeoff, Search } from 'lucide-react';
+import { ArrowLeft, MapPin, PlaneTakeoff, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { SiteFooter, SiteHeader } from './SiteHeader';
 import type { AppRoute } from './SiteHeader';
@@ -36,28 +36,23 @@ const LIVERY_COLORS = [
   { name: 'Obsidian', hex: '#1C1C1E' },
 ] as const;
 
-const ERA_OPTIONS = [
-  { value: 'classic' as const, label: 'Classic (2026)' },
-  { value: 'historical' as const, label: 'Historical (1950–2050)' },
-];
-
 export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorPageProps) {
   const startNewGame = useGameStore((s) => s.startNewGame);
+  const setOnboardingActive = useGameStore((s) => s.setOnboardingActive);
   const requestCamera = useMapStore((s) => s.requestCamera);
   const showToast = useMapStore((s) => s.showToast);
 
   const [world, setWorld] = useState<WorldDataset | null>(null);
-  const [airlineName, setAirlineName] = useState('Airlinova');
+  // Airline Name always starts empty so the player names their own carrier
+  const [airlineName, setAirlineName] = useState('');
   const [livery, setLivery] = useState<string>('#0071E3');
   const [homeHub, setHomeHub] = useState('VIE');
   const [hubQuery, setHubQuery] = useState('');
-  const [era, setEra] = useState<GameEra>('classic');
-  const [startYear, setStartYear] = useState(1970);
   const [difficulty, setDifficulty] = useState<Difficulty>('standard');
   const [rivalsCount, setRivalsCount] = useState<number>(25);
-  const [seed, setSeed] = useState(() => Math.floor(100_000 + Math.random() * 899_999));
   const [sandbox, setSandbox] = useState(false);
   const [launching, setLaunching] = useState(false);
+  const [customPickerOpen, setCustomPickerOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -73,6 +68,8 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
   const selectedCountry = selectedAirport
     ? world?.countriesById.get(selectedAirport.countryId)
     : undefined;
+
+  const isCustomColor = !LIVERY_COLORS.some((c) => c.hex.toLowerCase() === livery.toLowerCase());
 
   const hubChoices = useMemo(() => {
     if (!world) return [];
@@ -99,21 +96,27 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
     return matches;
   }, [world, hubQuery]);
 
+  const trimmedName = airlineName.trim();
+
   const handleLaunch = async () => {
+    if (!trimmedName) return;
     setLaunching(true);
     try {
-      const cleanName = airlineName.trim() || 'Airlinova';
+      // Random world seed generated silently behind the scenes
+      const randomSeed = Math.floor(100_000 + Math.random() * 899_999);
       await startNewGame({
-        airlineName: cleanName,
+        airlineName: trimmedName,
         livery,
         homeAirportId: homeHub,
         difficulty,
-        seed,
+        seed: randomSeed,
         sandbox,
         rivalsCount,
-        era,
-        startYear: era === 'historical' ? startYear : 2026,
+        era: 'classic',
+        startYear: 2026,
       });
+      // Prompt the player with the Yes/No tutorial choice upon entering their new airline
+      setOnboardingActive(true, true);
       if (selectedAirport) {
         requestCamera({
           lon: selectedAirport.lon,
@@ -122,7 +125,7 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
           withInspectorOffset: false,
         });
       }
-      showToast(`${cleanName} cleared for operations at ${homeHub}.`);
+      showToast(`${trimmedName} cleared for operations at ${homeHub}.`);
       onNavigate('play');
     } finally {
       setLaunching(false);
@@ -147,8 +150,8 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
           <div>
             <h1 className="page-head__title">Airline Creator</h1>
             <p className="page-head__sub">
-              Name your carrier, pick your global Home Hub from 4,009 real airports, paint your
-              custom livery, and choose your era.
+              Name your carrier, pick your global Home Hub from 4,009 real airports, choose your
+              brand color, and set your difficulty.
             </p>
           </div>
           {hasSavedGame && (
@@ -179,7 +182,7 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
                   maxLength={32}
                   value={airlineName}
                   onChange={(e) => setAirlineName(e.target.value)}
-                  placeholder="Enter airline name…"
+                  placeholder="Enter your airline name (e.g. EuroSky, Pacific Wings)…"
                 />
               </label>
             </section>
@@ -271,7 +274,7 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
               </div>
             </section>
 
-            {/* 3. Brand Color (Livery Studio disabled — under development) */}
+            {/* 3. Brand Color (+ Custom color picker after Obsidian) */}
             <section className="creator-card" aria-labelledby="creator-livery">
               <div
                 style={{
@@ -288,13 +291,13 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
                   Livery Studio under development
                 </span>
               </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
                 {LIVERY_COLORS.map((c) => (
                   <Button
                     key={c.hex}
                     size="sm"
                     roleVariant="normal"
-                    aria-pressed={livery === c.hex}
+                    aria-pressed={livery.toLowerCase() === c.hex.toLowerCase()}
                     onClick={() => setLivery(c.hex)}
                   >
                     <span
@@ -310,51 +313,58 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
                     {c.name}
                   </Button>
                 ))}
+
+                {/* Liquid Glass Custom Color Picker after Obsidian */}
+                <ColorPickerPopover
+                  open={customPickerOpen}
+                  onOpenChange={setCustomPickerOpen}
+                  value={livery}
+                  onChange={setLivery}
+                  ariaLabel="Custom brand color picker"
+                  trigger={
+                    <Button
+                      size="sm"
+                      roleVariant="normal"
+                      aria-pressed={isCustomColor || customPickerOpen}
+                      aria-expanded={customPickerOpen}
+                      onClick={() => setCustomPickerOpen((v) => !v)}
+                    >
+                      <span
+                        aria-hidden="true"
+                        style={{
+                          width: 10,
+                          height: 10,
+                          borderRadius: 99,
+                          background: isCustomColor
+                            ? livery
+                            : 'conic-gradient(#ff383c, #ff8d28, #ffcc00, #34c759, #0088ff, #6366f1, #ff383c)',
+                          display: 'inline-block',
+                        }}
+                      />
+                      {isCustomColor ? `Custom (${livery.toUpperCase()})` : 'Custom'}
+                    </Button>
+                  }
+                />
               </div>
             </section>
 
-            {/* 4. Era, Difficulty & Competition */}
+            {/* 4. Difficulty & Competition (Historical Era disabled for now; World Seed hidden & random) */}
             <section className="creator-card" aria-labelledby="creator-rules">
-              <h2 id="creator-rules" className="t-title-2" style={{ margin: 0 }}>
-                4. Era, Difficulty &amp; Competition
-              </h2>
-
-              <SegmentedControl<GameEra>
-                label="Campaign era"
-                options={ERA_OPTIONS}
-                value={era}
-                onChange={setEra}
-                fullWidth
-              />
-
-              {era === 'historical' && (
-                <div>
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      marginBottom: 4,
-                    }}
-                  >
-                    <span className="t-caption">
-                      Starting Year (runs to {TIME.historicalEndYear})
-                    </span>
-                    <strong className="t-callout t-num" style={{ color: 'var(--tint-text)' }}>
-                      {startYear}
-                    </strong>
-                  </div>
-                  <input
-                    type="range"
-                    aria-label="Historical starting year"
-                    min={TIME.historicalMinYear}
-                    max={TIME.historicalMaxYear}
-                    step={5}
-                    value={startYear}
-                    onChange={(e) => setStartYear(Number(e.target.value))}
-                    style={{ width: '100%' }}
-                  />
-                </div>
-              )}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                }}
+              >
+                <h2 id="creator-rules" className="t-title-2" style={{ margin: 0 }}>
+                  4. Difficulty &amp; Competition
+                </h2>
+                <span className="t-micro" style={{ color: 'var(--label-2)' }}>
+                  Classic (2026) · Historical Era coming soon
+                </span>
+              </div>
 
               <div>
                 <div className="t-caption" style={{ marginBottom: 6 }}>
@@ -394,36 +404,7 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
                 </div>
               </div>
 
-              <div
-                style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 10,
-                }}
-              >
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                  <span className="t-caption">World Seed</span>
-                  <input
-                    type="number"
-                    aria-label="World seed"
-                    className="creator-input t-num"
-                    style={{ width: 112, minHeight: 32 }}
-                    value={seed}
-                    onChange={(e) => setSeed(Number(e.target.value) || 202601)}
-                  />
-                  <Button
-                    size="sm"
-                    roleVariant="normal"
-                    iconOnly
-                    aria-label="Randomize world seed"
-                    onClick={() => setSeed(Math.floor(100_000 + Math.random() * 899_999))}
-                  >
-                    <Dices size={14} strokeWidth={1.75} aria-hidden="true" />
-                  </Button>
-                </div>
-
+              <div>
                 <Button
                   size="sm"
                   roleVariant="normal"
@@ -448,10 +429,13 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
                   background: livery,
                   display: 'inline-block',
                   flexShrink: 0,
+                  border: '0.5px solid var(--separator-strong)',
                 }}
               />
               <div>
-                <div className="t-title-2">{airlineName.trim() || 'Airlinova'}</div>
+                <div className="t-title-2" style={{ color: trimmedName ? undefined : 'var(--label-3)' }}>
+                  {trimmedName || 'Unnamed Airline'}
+                </div>
                 <div className="t-caption">
                   {selectedAirport
                     ? `${selectedAirport.city} (${selectedAirport.iata}) · ${selectedCountry?.name ?? selectedAirport.countryId}`
@@ -487,24 +471,22 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
                 </span>
               </div>
               <div className="creator-summary-row">
-                <span style={{ color: 'var(--label-2)' }}>Era &amp; Timeline</span>
-                <span className="t-num">
-                  {era === 'historical'
-                    ? `Historical (${startYear}–${TIME.historicalEndYear})`
-                    : 'Classic (2026)'}
-                </span>
-              </div>
-              <div className="creator-summary-row">
                 <span style={{ color: 'var(--label-2)' }}>Global Competition</span>
                 <span className="t-num">{rivalsCount} AI airlines</span>
               </div>
             </div>
 
+            {!trimmedName && (
+              <p className="t-micro" style={{ margin: 0, color: 'var(--warn-text)' }}>
+                Enter an airline name on the left to launch.
+              </p>
+            )}
+
             <Button
               size="lg"
               roleVariant="primary"
               shape="capsule"
-              disabled={launching}
+              disabled={launching || !trimmedName}
               leadingIcon={<PlaneTakeoff size={16} strokeWidth={2} aria-hidden="true" />}
               onClick={() => void handleLaunch()}
             >

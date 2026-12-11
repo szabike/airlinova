@@ -28,7 +28,7 @@ const world: SimWorldLookup = {
   aircraftList,
 };
 
-describe('Phase 6 — Historical Era, Demand Dossier, Scale Performance & Edge Cases', () => {
+describe('Phase 6 - Historical Era, Demand Dossier, Scale Performance & Edge Cases', () => {
   it('filters aircraft by intro/retire year in Historical Era and completes at Year 2050', () => {
     const state = createInitialGameState(
       {

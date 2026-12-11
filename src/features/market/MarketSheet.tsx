@@ -2,13 +2,23 @@ import { FLEET } from '@/data/balance';
 import type { AircraftClass } from '@/data/types';
 import type { WorldDataset } from '@/data/worldLoader';
 import { getCurrentGameYear, isAircraftAvailableInYear } from '@/sim/engine';
-import { computeBulkDiscount } from '@/sim/fleet';
+import {
+  buildCabinPreset,
+  computeBulkDiscount,
+  computeCabinFloorUsed,
+  computeCabinTotalSeats,
+  computeCabinYieldMultiplier,
+  computeEffectiveRangeDeltaPct,
+  computeEffectiveRangeKm,
+  defaultCabinConfig,
+} from '@/sim/fleet';
+import type { CabinConfig } from '@/sim/types';
 import { useGameStore } from '@/state/gameStore';
 import { useMapStore } from '@/state/mapStore';
 import { AircraftGlyph, Button, SegmentedControl, Sheet } from '@/ui';
 import { formatDistance, formatInt, formatMoneyCompact, formatMoneyExact } from '@/ui/format';
-import { Minus, Plus, Search, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { Minus, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import './MarketSheet.css';
 
 interface MarketSheetProps {
@@ -49,6 +59,9 @@ export function MarketSheet({ world }: MarketSheetProps) {
   const [selectedTypeId, setSelectedTypeId] = useState<string>('a320neo');
   const [orderMode, setOrderMode] = useState<'lease' | 'buy'>('lease');
   const [quantity, setQuantity] = useState(1);
+  const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [customReg, setCustomReg] = useState('');
+  const [cabinDraft, setCabinDraft] = useState<CabinConfig | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const player = game?.airlines.find((a) => a.isPlayer);
@@ -112,6 +125,38 @@ export function MarketSheet({ world }: MarketSheetProps) {
     [catalog, selectedTypeId],
   );
 
+  // Reset cabin customization draft whenever the selected aircraft type changes
+  useEffect(() => {
+    if (!selectedType) {
+      setCabinDraft(null);
+      return;
+    }
+    setCabinDraft(defaultCabinConfig(selectedType.seatsMax));
+  }, [selectedType]);
+
+  const activeCabin = useMemo<CabinConfig>(() => {
+    if (!selectedType) return { economy: 0, premium: 0, business: 0, first: 0 };
+    return cabinDraft ?? defaultCabinConfig(selectedType.seatsMax);
+  }, [cabinDraft, selectedType]);
+
+  const floorUsed = computeCabinFloorUsed(activeCabin);
+  const floorOver = selectedType ? floorUsed > selectedType.seatsMax + 0.05 : false;
+  const totalSeats = computeCabinTotalSeats(activeCabin);
+  const cabinYield = computeCabinYieldMultiplier(activeCabin);
+  const effectiveRangeKm = selectedType ? computeEffectiveRangeKm(selectedType, activeCabin) : 0;
+  const effectiveRangeDeltaPct = selectedType
+    ? computeEffectiveRangeDeltaPct(selectedType, activeCabin)
+    : 0;
+
+  const updateCabinClass = (cls: keyof CabinConfig, nextVal: number) => {
+    if (!selectedType) return;
+    const clamped = Math.max(0, Math.round(nextVal));
+    setCabinDraft((prev) => {
+      const base = prev ?? defaultCabinConfig(selectedType.seatsMax);
+      return { ...base, [cls]: clamped };
+    });
+  };
+
   const deliveries = useMemo(
     () => (player?.fleet ?? []).filter((f) => f.status === 'delivery'),
     [player],
@@ -125,17 +170,24 @@ export function MarketSheet({ world }: MarketSheetProps) {
 
   const handlePlaceNewOrder = async () => {
     if (!selectedType) return;
+    if (selectedType.class !== 'freighter' && (floorOver || totalSeats <= 0)) {
+      setErrorMsg('Cabin layout exceeds aircraft floor space or has 0 seats.');
+      return;
+    }
     setErrorMsg(null);
     const res = await applyOrder({
       type: 'ORDER_AIRCRAFT',
       typeId: selectedType.id,
       mode: orderMode,
       quantity,
+      cabinConfig: selectedType.class !== 'freighter' ? activeCabin : undefined,
+      customReg: customReg.trim() || undefined,
     });
     if (!res.ok) {
       setErrorMsg(res.error ?? 'Order failed.');
       return;
     }
+    setCustomReg('');
     showToast(
       `${orderMode === 'lease' ? 'Leased' : 'Ordered'} ${quantity}× ${selectedType.model}. Track arrival in Delivery Queue.`,
     );
@@ -148,7 +200,7 @@ export function MarketSheet({ world }: MarketSheetProps) {
       setErrorMsg(res.error ?? 'Acquisition failed.');
       return;
     }
-    showToast(`Acquired used ${model} (${mode}) — ready immediately in your fleet.`);
+    showToast(`Acquired used ${model} (${mode}) - ready immediately in your fleet.`);
   };
 
   return (
@@ -449,6 +501,170 @@ export function MarketSheet({ world }: MarketSheetProps) {
                   </button>
                 </div>
 
+                {/* Aircraft Customization (Registration & 4-Class Cabin Layout) */}
+                <div
+                  className="rp-card"
+                  style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 8,
+                    }}
+                  >
+                    <div>
+                      <div
+                        className="t-callout"
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                      >
+                        <SlidersHorizontal size={14} strokeWidth={1.85} aria-hidden="true" />
+                        Aircraft Customization
+                      </div>
+                      <div className="t-micro">
+                        {selectedType.class === 'freighter'
+                          ? 'Set optional tail registration before delivery'
+                          : `${totalSeats} seats · ${formatDistance(effectiveRangeKm, distanceUnit)} range · ${cabinYield.toFixed(2)}× yield`}
+                      </div>
+                    </div>
+                    <Button
+                      size="sm"
+                      roleVariant="normal"
+                      aria-expanded={customizeOpen}
+                      onClick={() => setCustomizeOpen((v) => !v)}
+                    >
+                      {customizeOpen ? 'Hide' : 'Customize'}
+                    </Button>
+                  </div>
+
+                  {customizeOpen && (
+                    <div
+                      style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 4 }}
+                    >
+                      <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                        <span className="t-micro" style={{ color: 'var(--label-2)' }}>
+                          {quantity > 1
+                            ? 'Custom Registration Prefix (optional, e.g. OE-NV)'
+                            : 'Custom Registration (optional, e.g. OE-NVA)'}
+                        </span>
+                        <input
+                          type="text"
+                          className="rp-dest-input t-mono"
+                          maxLength={10}
+                          placeholder="Auto-assigned if blank"
+                          value={customReg}
+                          onChange={(e) => setCustomReg(e.target.value.toUpperCase())}
+                        />
+                      </label>
+
+                      {selectedType.class !== 'freighter' && (
+                        <>
+                          <div>
+                            <div
+                              className="t-micro"
+                              style={{ color: 'var(--label-2)', marginBottom: 6 }}
+                            >
+                              Cabin Presets
+                            </div>
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                              <Button
+                                size="sm"
+                                roleVariant="normal"
+                                onClick={() =>
+                                  setCabinDraft(buildCabinPreset(selectedType.seatsMax, 'dense'))
+                                }
+                              >
+                                All-Economy
+                              </Button>
+                              <Button
+                                size="sm"
+                                roleVariant="normal"
+                                onClick={() =>
+                                  setCabinDraft(buildCabinPreset(selectedType.seatsMax, 'balanced'))
+                                }
+                              >
+                                Balanced
+                              </Button>
+                              <Button
+                                size="sm"
+                                roleVariant="normal"
+                                onClick={() =>
+                                  setCabinDraft(buildCabinPreset(selectedType.seatsMax, 'premium'))
+                                }
+                              >
+                                Long-Haul
+                              </Button>
+                            </div>
+                          </div>
+
+                          <div
+                            style={{
+                              display: 'grid',
+                              gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                              gap: 8,
+                            }}
+                          >
+                            {(
+                              [
+                                { key: 'economy', label: 'Economy (1.0×)' },
+                                { key: 'premium', label: 'Premium (1.35×)' },
+                                { key: 'business', label: 'Business (2.2×)' },
+                                { key: 'first', label: 'First (3.4×)' },
+                              ] as const
+                            ).map(({ key, label }) => (
+                              <label
+                                key={key}
+                                style={{ display: 'flex', flexDirection: 'column', gap: 3 }}
+                              >
+                                <span className="t-micro" style={{ color: 'var(--label-2)' }}>
+                                  {label}
+                                </span>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  max={selectedType.seatsMax}
+                                  className="rp-dest-input t-num"
+                                  value={activeCabin[key]}
+                                  onChange={(e) =>
+                                    updateCabinClass(key, Number(e.target.value) || 0)
+                                  }
+                                />
+                              </label>
+                            ))}
+                          </div>
+
+                          <div className="rp-row">
+                            <span
+                              className="t-micro t-num"
+                              style={{ color: floorOver ? 'var(--loss-text)' : 'var(--label-2)' }}
+                            >
+                              Floor space: {floorUsed.toFixed(1)} / {selectedType.seatsMax}
+                              {floorOver ? ' (over limit!)' : ''}
+                            </span>
+                            <span
+                              className="t-micro t-num"
+                              style={{
+                                color:
+                                  effectiveRangeDeltaPct > 0
+                                    ? 'var(--profit-text)'
+                                    : effectiveRangeDeltaPct < 0
+                                      ? 'var(--warn-text)'
+                                      : 'var(--label-2)',
+                              }}
+                            >
+                              Range: {formatDistance(effectiveRangeKm, distanceUnit)}
+                              {effectiveRangeDeltaPct !== 0
+                                ? ` (${effectiveRangeDeltaPct > 0 ? '+' : ''}${Math.round(effectiveRangeDeltaPct * 100)}%)`
+                                : ''}
+                            </span>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
+
                 <div className="rp-card">
                   <div className="rp-row">
                     <span className="t-caption">Upfront due today</span>
@@ -466,7 +682,11 @@ export function MarketSheet({ world }: MarketSheetProps) {
                   </div>
                 </div>
 
-                <Button roleVariant="primary" onClick={() => void handlePlaceNewOrder()}>
+                <Button
+                  roleVariant="primary"
+                  disabled={selectedType.class !== 'freighter' && (floorOver || totalSeats <= 0)}
+                  onClick={() => void handlePlaceNewOrder()}
+                >
                   {orderMode === 'lease'
                     ? `Lease ${quantity}× ${selectedType.model}`
                     : `Order ${quantity}× ${selectedType.model}`}

@@ -17,7 +17,7 @@ interface DisruptionTemplate {
 const DISRUPTION_TEMPLATES: readonly DisruptionTemplate[] = [
   {
     kind: 'storm',
-    title: (city) => `Severe Storm System — ${city}`,
+    title: (city) => `Severe Storm System - ${city}`,
     detail: (_city, iata) =>
       `Crosswinds and de-icing delays at ${iata} are cutting demand −14% and reducing OTP by 9 pts.`,
     severity: 'important',
@@ -28,7 +28,7 @@ const DISRUPTION_TEMPLATES: readonly DisruptionTemplate[] = [
   },
   {
     kind: 'strike',
-    title: (city) => `ATC Industrial Action — ${city}`,
+    title: (city) => `ATC Industrial Action - ${city}`,
     detail: (_city, iata) =>
       `Air traffic control staffing restrictions at ${iata} lower capacity and reduce OTP by 14 pts.`,
     severity: 'critical',
@@ -39,7 +39,7 @@ const DISRUPTION_TEMPLATES: readonly DisruptionTemplate[] = [
   },
   {
     kind: 'runway',
-    title: (_city, iata) => `Runway Resurfacing — ${iata}`,
+    title: (_city, iata) => `Runway Resurfacing - ${iata}`,
     detail: (_city, iata) =>
       `Single-runway operations at ${iata} add taxi delays (−6 OTP) and trim traffic −8%.`,
     severity: 'important',
@@ -50,7 +50,7 @@ const DISRUPTION_TEMPLATES: readonly DisruptionTemplate[] = [
   },
   {
     kind: 'ash',
-    title: (city) => `Volcanic Ash Advisory — ${city}`,
+    title: (city) => `Volcanic Ash Advisory - ${city}`,
     detail: (_city, iata) =>
       `Airspace rerouting around ${iata} disrupts schedules (−18% demand, −12 OTP).`,
     severity: 'critical',
@@ -61,7 +61,7 @@ const DISRUPTION_TEMPLATES: readonly DisruptionTemplate[] = [
   },
   {
     kind: 'boom',
-    title: (city) => `Global Expo & Tourism Surge — ${city}`,
+    title: (city) => `Global Expo & Tourism Surge - ${city}`,
     detail: (_city, iata) =>
       `Major international event drives +24% passenger demand into ${iata} for several weeks.`,
     severity: 'info',

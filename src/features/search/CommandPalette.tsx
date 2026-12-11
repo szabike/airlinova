@@ -204,7 +204,7 @@ export function CommandPalette({ world, onNavigateStyleGuide }: CommandPalettePr
           results.push({
             id: `recent-${ap.iata}`,
             group: 'Recent Airports',
-            title: `${ap.city} — ${ap.name}`,
+            title: `${ap.city} - ${ap.name}`,
             subtitle: `${ap.countryId} · ${ap.tier} · ${ap.runwayM.toLocaleString()} m runway`,
             code: ap.iata,
             onSelect: () => {
@@ -270,7 +270,7 @@ export function CommandPalette({ world, onNavigateStyleGuide }: CommandPalettePr
         const makeItem = (): PaletteItem => ({
           id: `ap-${ap.iata}`,
           group: 'Airports',
-          title: `${ap.city} — ${ap.name}`,
+          title: `${ap.city} - ${ap.name}`,
           subtitle: `${ap.countryId} · ${ap.tier} · ${ap.runwayM.toLocaleString()} m runway`,
           code: ap.iata,
           onSelect: () => {

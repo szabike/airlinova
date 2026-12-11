@@ -657,6 +657,10 @@ export interface OrderAircraftOrder {
   typeId: Id;
   mode: 'lease' | 'buy';
   quantity: number;
+  /** Optional custom 4-class cabin configuration applied at factory delivery. */
+  cabinConfig?: CabinConfig;
+  /** Optional custom registration (for 1 unit) or prefix (for multi-unit orders). */
+  customReg?: string;
 }
 
 export interface BuyUsedAircraftOrder {

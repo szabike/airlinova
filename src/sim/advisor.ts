@@ -122,7 +122,7 @@ export function computeAdvisorTips(state: GameState, world: SimWorldLookup): Adv
     });
   }
 
-  // 8. Route pricing & competition checks — STRICTLY skipping routes younger than 16 weeks!
+  // 8. Route pricing & competition checks - STRICTLY skipping routes younger than 16 weeks!
   for (const rt of player.routes) {
     if (rt.ageWeeks < ADVISOR.minRouteAgeWeeksForPricingTips) continue;
 
