@@ -14,6 +14,7 @@ import {
   computeOtpBreakdown,
 } from '@/sim/fleet';
 import { describe, expect, it } from 'vitest';
+import { addTestLeasedB738 } from './testHelpers';
 
 const airports = airportsRaw as Airport[];
 const metros = metrosRaw as Metro[];
@@ -72,11 +73,11 @@ describe('Phase 3 Fleet, Market, Maintenance, Gates, Hubs & Crew', () => {
 
   it('computes lease early-return penalty and buyout math accurately', () => {
     const state = makeState(false);
-    const ac = state.airlines[0]?.fleet[0];
+    const ac = addTestLeasedB738(state, world);
     const b738 = world.aircraftById.get('b737-800');
     expect(ac).toBeDefined();
     expect(b738).toBeDefined();
-    if (!ac || !b738) return;
+    if (!b738) return;
 
     // Early return = 50% of remaining rent
     const expectedPenalty = Math.round(

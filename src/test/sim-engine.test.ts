@@ -9,6 +9,7 @@ import { evaluateRouteEconomics } from '@/sim/economics';
 import type { SimWorldLookup } from '@/sim/economics';
 import { applyPlayerOrder, createInitialGameState, stepWeek } from '@/sim/engine';
 import { describe, expect, it } from 'vitest';
+import { addTestLeasedB738 } from './testHelpers';
 
 const airports = airportsRaw as Airport[];
 const metros = metrosRaw as Metro[];
@@ -34,6 +35,13 @@ describe('Phase 2 Deterministic Simulation Engine', () => {
 
     let s1 = createInitialGameState(cfg, world);
     let s2 = createInitialGameState(cfg, world);
+
+    // Every new player starts from scratch with 0 aircraft
+    expect(s1.airlines[0]?.fleet).toHaveLength(0);
+    expect(s2.airlines[0]?.fleet).toHaveLength(0);
+
+    addTestLeasedB738(s1, world);
+    addTestLeasedB738(s2, world);
 
     const launchOrder = {
       type: 'LAUNCH_ROUTE' as const,
@@ -211,6 +219,7 @@ describe('Phase 2 Deterministic Simulation Engine', () => {
       },
       world,
     );
+    addTestLeasedB738(state, world);
 
     // 55 round trips/wk exceeds 50 slots for 1 gate AND exceeds 100 block-hours/wk
     const overSlot = applyPlayerOrder(
@@ -280,6 +289,7 @@ describe('Phase 2 Deterministic Simulation Engine', () => {
       },
       world,
     );
+    addTestLeasedB738(state, world);
 
     const launch = applyPlayerOrder(
       state,

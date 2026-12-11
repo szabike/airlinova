@@ -32,18 +32,18 @@ const TOUR_STEPS: readonly StepSpec[] = [
     where: 'Bottom center dock',
   },
   {
-    badge: '4 · First Route',
-    title: 'Launch Your First Profitable Route',
-    body: 'Open the Route Planner, pick a high-demand destination (or add a 1-Stop leg), choose an Available Plane from your fleet, adjust frequency or fare on the elasticity curve, and press "Launch route".',
-    where: 'Action Dock → Open route',
-    ctaLabel: 'Open Route Planner',
-  },
-  {
-    badge: '5 · Fleet & Cabins',
-    title: 'Customize Aircraft Cabins & Order New Jets',
-    body: 'You can configure Economy / Premium / Business / First seating both when ordering a new plane in the Aircraft Market and anytime later in Operations → Fleet Inspector → Configure cabin. Lighter premium cabins unlock up to +12% extra range!',
+    badge: '4 · First Aircraft',
+    title: 'Order & Customize Your First Aircraft',
+    body: 'Every airline starts from scratch with 0 planes. Open the Aircraft Market to lease or buy a jet (or pick an instant-delivery used aircraft) and customize its Economy / Premium / Business / First cabin layout before ordering. Lighter premium cabins unlock up to +12% extra range!',
     where: 'Action Dock → Order aircraft  or  Lenses → Operations',
     ctaLabel: 'Open Aircraft Market',
+  },
+  {
+    badge: '5 · First Route',
+    title: 'Launch Your First Profitable Route',
+    body: 'Once you have an aircraft, open the Route Planner, pick a high-demand destination (or add a 1-Stop leg), choose an Available Plane from your fleet, adjust frequency or fare on the elasticity curve, and press "Launch route".',
+    where: 'Action Dock → Open route',
+    ctaLabel: 'Open Route Planner',
   },
   {
     badge: '6 · Finance & Weekly Pacing',
@@ -149,9 +149,9 @@ export function OnboardingGuide() {
 
   const handleAction = () => {
     if (tourIndex === 3) {
-      openRoutePlanner(homeAirportId, null);
-    } else if (tourIndex === 4) {
       setMarketOpen(true);
+    } else if (tourIndex === 4) {
+      openRoutePlanner(homeAirportId, null);
     } else if (isLast) {
       setActive(false);
     }

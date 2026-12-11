@@ -7,6 +7,7 @@ import type { SimWorldLookup } from '@/sim/economics';
 import { applyPlayerOrder, createInitialGameState } from '@/sim/engine';
 import { buildCabinPreset, computeEffectiveRangeKm } from '@/sim/fleet';
 import { describe, expect, it } from 'vitest';
+import { addTestLeasedB738 } from './testHelpers';
 
 const world: SimWorldLookup & {
   aircraftList: AircraftType[];
@@ -35,9 +36,10 @@ describe('4-Step Expansion Features (Payload Range, Livery, Multi-Ac/1-Stop, Fre
       world,
     );
     const player = state.airlines.find((a) => a.isPlayer);
-    const ac = player?.fleet[0];
-    const acType = ac ? world.aircraftById.get(ac.typeId) : undefined;
-    if (!player || !ac || !acType) throw new Error('Expected starter player and aircraft');
+    expect(player?.fleet).toHaveLength(0);
+    const ac = addTestLeasedB738(state, world);
+    const acType = world.aircraftById.get(ac.typeId);
+    if (!player || !acType) throw new Error('Expected player and aircraft type');
 
     const denseCfg = buildCabinPreset(acType.seatsMax, 'dense');
     const premiumCfg = buildCabinPreset(acType.seatsMax, 'premium');
@@ -114,8 +116,8 @@ describe('4-Step Expansion Features (Payload Range, Livery, Multi-Ac/1-Stop, Fre
       world,
     );
     const p0 = state.airlines.find((a) => a.isPlayer);
-    const starter = p0?.fleet[0];
-    if (!p0 || !starter) throw new Error('Expected starter aircraft');
+    const starter = addTestLeasedB738(state, world);
+    if (!p0) throw new Error('Expected player');
 
     const nonstop = previewRoutePlan(p0, state.fuel.pricePerLiterUsd, state.week, 1, world, {
       a: 'VIE',

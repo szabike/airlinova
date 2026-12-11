@@ -44,6 +44,7 @@ export function OverviewSheet() {
   const advisorTips = useGameStore((s) => s.advisorTips);
   const setFinanceOpen = useGameStore((s) => s.setFinanceOpen);
   const setFleetInspectorOpen = useGameStore((s) => s.setFleetInspectorOpen);
+  const setMarketOpen = useGameStore((s) => s.setMarketOpen);
   const setAdvisorInspectorOpen = useGameStore((s) => s.setAdvisorInspectorOpen);
   const openRoutePlanner = useGameStore((s) => s.openRoutePlanner);
   const setSelectedRouteId = useGameStore((s) => s.setSelectedRouteId);
@@ -90,15 +91,24 @@ export function OverviewSheet() {
           setAdvisorInspectorOpen(true);
         },
       }
-    : (player?.routes.length ?? 0) === 0
+    : (player?.fleet.length ?? 0) === 0
       ? {
-          text: 'Your starter aircraft is sitting idle on the ramp - launch your first route to begin earning revenue.',
-          cta: 'Open route',
+          text: 'Your fleet is empty - visit the Aircraft Market to lease or buy your first aircraft.',
+          cta: 'Order aircraft',
           onCta: () => {
             setOpen(false);
-            openRoutePlanner(player?.homeAirportId ?? 'VIE', null);
+            setMarketOpen(true);
           },
         }
+      : (player?.routes.length ?? 0) === 0
+        ? {
+            text: 'Your aircraft is sitting idle on the ramp - launch your first route to begin earning revenue.',
+            cta: 'Open route',
+            onCta: () => {
+              setOpen(false);
+              openRoutePlanner(player?.homeAirportId ?? 'VIE', null);
+            },
+          }
       : unhedgedSpike
         ? {
             text: `Jet-A fuel is elevated (${game?.fuel.index.toFixed(2)}×) with 0% hedged. Lock in protection or activate efficiency programmes.`,

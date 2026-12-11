@@ -8,6 +8,7 @@ import { checkAllianceEligibility, liquidateRivalNow } from '@/sim/competition';
 import type { SimWorldLookup } from '@/sim/economics';
 import { applyPlayerOrder, createInitialGameState, stepWeek } from '@/sim/engine';
 import { describe, expect, it } from 'vitest';
+import { addTestLeasedB738 } from './testHelpers';
 
 const airports = airportsRaw as Airport[];
 const metros = metrosRaw as Metro[];
@@ -136,6 +137,8 @@ describe('Phase 5 - Competition, Alliances, Board & Advisor', () => {
       world,
     );
 
+    addTestLeasedB738(state, world);
+
     const launch = applyPlayerOrder(
       state,
       {
@@ -182,6 +185,8 @@ describe('Phase 5 - Competition, Alliances, Board & Advisor', () => {
       },
       world,
     );
+
+    addTestLeasedB738(state, world);
 
     // Launch an overpriced low-load route
     const launch = applyPlayerOrder(

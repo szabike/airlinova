@@ -68,14 +68,24 @@ export function computeAdvisorTips(state: GameState, world: SimWorldLookup): Adv
     });
   }
 
-  // 4. Important: No routes yet
-  if (player.routes.length === 0) {
+  // 4. Important: No aircraft or no routes yet
+  if (player.fleet.length === 0) {
+    tips.push({
+      id: 'adv-no-fleet',
+      severity: 'important',
+      category: 'Fleet',
+      title: 'Order your first aircraft',
+      why: 'You start from scratch with 0 aircraft. Visit the Aircraft Market to lease or buy your first plane (or grab an instant-delivery used jet).',
+      fixLabel: 'Order aircraft',
+      fixAction: { kind: 'open_market' },
+    });
+  } else if (player.routes.length === 0) {
     tips.push({
       id: 'adv-no-routes',
       severity: 'important',
       category: 'Network',
       title: 'Launch your first route',
-      why: 'Your starter aircraft is sitting idle on the ramp while weekly lease, crew, and gate rent continue accruing.',
+      why: 'Your aircraft is sitting idle on the ramp while weekly lease, crew, and gate rent continue accruing.',
       fixLabel: 'Open route',
       fixAction: { kind: 'open_route', origin: player.homeAirportId },
     });

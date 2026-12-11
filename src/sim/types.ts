@@ -557,6 +557,7 @@ export type AdvisorFixAction =
   | { kind: 'open_route'; origin?: Id }
   | { kind: 'select_route'; routeId: Id }
   | { kind: 'open_fleet'; aircraftId?: Id }
+  | { kind: 'open_market' }
   | { kind: 'open_finance'; tab?: 'loans' | 'fuel' }
   | { kind: 'open_operations' }
   | { kind: 'open_competition'; tab?: 'rivals' | 'alliances' | 'liquidation' }

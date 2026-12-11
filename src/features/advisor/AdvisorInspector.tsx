@@ -26,6 +26,7 @@ export function AdvisorInspector({ world }: AdvisorInspectorProps) {
   const openRoutePlanner = useGameStore((s) => s.openRoutePlanner);
   const setSelectedRouteId = useGameStore((s) => s.setSelectedRouteId);
   const setFleetInspectorOpen = useGameStore((s) => s.setFleetInspectorOpen);
+  const setMarketOpen = useGameStore((s) => s.setMarketOpen);
   const setSelectedAircraftId = useGameStore((s) => s.setSelectedAircraftId);
   const setFinanceOpen = useGameStore((s) => s.setFinanceOpen);
   const setOperationsOpen = useGameStore((s) => s.setOperationsOpen);
@@ -103,6 +104,8 @@ export function AdvisorInspector({ world }: AdvisorInspectorProps) {
     } else if (act.kind === 'open_fleet') {
       setFleetInspectorOpen(true);
       if (act.aircraftId) setSelectedAircraftId(act.aircraftId);
+    } else if (act.kind === 'open_market') {
+      setMarketOpen(true);
     } else if (act.kind === 'open_finance') {
       setFinanceOpen(true);
     } else if (act.kind === 'open_operations') {

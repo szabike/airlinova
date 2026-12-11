@@ -16,6 +16,7 @@ import {
 import { compute12WeekForecast, computeUnitEconomics } from '@/sim/finance';
 import { defaultCabinConfig } from '@/sim/fleet';
 import { describe, expect, it } from 'vitest';
+import { addTestLeasedB738 } from './testHelpers';
 
 const airports = airportsRaw as Airport[];
 const metros = metrosRaw as Metro[];
@@ -224,6 +225,8 @@ describe('Phase 6 - Historical Era, Demand Dossier, Scale Performance & Edge Cas
       },
       world,
     );
+
+    addTestLeasedB738(state, world);
 
     const launch = applyPlayerOrder(
       state,

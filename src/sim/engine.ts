@@ -171,7 +171,7 @@ export function isAircraftAvailableInYear(
 
 /**
  * Creates a fresh deterministic GameState with starting cash, 1 starter gate at home hub,
- * starter crew covering 2 narrowbodies, and 1 ready leased era-appropriate aircraft.
+ * starter crew covering 2 narrowbodies, and an empty fleet (0 aircraft) so players start from scratch.
  */
 export function createInitialGameState(config: NewGameConfig, world: SimWorldLookup): GameState {
   const home = world.airportsByIata.get(config.homeAirportId) ?? world.airportsByIata.get('VIE');
@@ -187,32 +187,8 @@ export function createInitialGameState(config: NewGameConfig, world: SimWorldLoo
       : TIME.classicStartYear;
   const endYear = era === 'historical' ? TIME.historicalEndYear : null;
 
-  const eraEligible = world.aircraftList.filter((a) =>
-    isAircraftAvailableInYear(a, startYear, era),
-  );
-  const starterType =
-    (era === 'classic' ? world.aircraftById.get('b737-800') : undefined) ??
-    eraEligible.find((a) => a.class === 'narrow') ??
-    eraEligible[0] ??
-    world.aircraftList.reduce((earliest, cur) => (cur.intro < earliest.intro ? cur : earliest));
-  if (!starterType) throw new Error('Aircraft catalog is empty');
-
   const cashScale = START.difficultyCashScale[config.difficulty];
   const startingCash = config.sandbox ? 500_000_000 : Math.round(START.startingCashUsd * cashScale);
-
-  const starterAircraft = makeAircraftInstance({
-    id: 'ac-1',
-    acType: starterType,
-    reg: makeRegistration(home.countryId, 1),
-    ownership: 'leased',
-    ageWeeks: 52,
-    blockHours: 1_800,
-    status: 'idle',
-    leaseWeekUsd: starterType.leaseWeekUsd,
-    leaseDepositUsd: starterType.leaseWeekUsd * FLEET.leaseDepositWeeks,
-    leaseRemainingWeeks: starterType.minLeaseWeeks,
-    deliveryWeeksLeft: 0,
-  });
 
   // Starter crew comfortably covers the first 2 narrowbody aircraft (Section 1.1)
   const narrowReq = FLEET.crewRequiredByClass.narrow;
@@ -242,7 +218,7 @@ export function createInitialGameState(config: NewGameConfig, world: SimWorldLoo
     valuationUsd: startingCash,
     prevValuationUsd: startingCash,
     codeshares: [],
-    fleet: [starterAircraft],
+    fleet: [],
     routes: [],
     gates: { [home.iata]: START.starterGatesAtHome },
     hubs: { [home.iata]: 'none' },
@@ -324,7 +300,7 @@ export function createInitialGameState(config: NewGameConfig, world: SimWorldLoo
         week: 1,
         severity: 'info',
         title: `${player.name} cleared for operations`,
-        detail: `Base established at ${home.city} (${home.iata}) with 1 gate (50 slots/wk), starter crew for 2 aircraft, and 1 leased ${starterType.model} ready on the ramp.`,
+        detail: `Base established at ${home.city} (${home.iata}) with 1 gate (50 slots/wk) and starter crew for 2 aircraft. Visit the Aircraft Market to order your first plane.`,
         airportId: home.iata,
       },
     ],
