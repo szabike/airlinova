@@ -291,20 +291,21 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
                   Livery Studio under development
                 </span>
               </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
                 {LIVERY_COLORS.map((c) => (
                   <Button
                     key={c.hex}
                     size="sm"
                     roleVariant="normal"
                     aria-pressed={livery.toLowerCase() === c.hex.toLowerCase()}
+                    style={{ padding: '0 9px' }}
                     onClick={() => setLivery(c.hex)}
                   >
                     <span
                       aria-hidden="true"
                       style={{
-                        width: 10,
-                        height: 10,
+                        width: 9,
+                        height: 9,
                         borderRadius: 99,
                         background: c.hex,
                         display: 'inline-block',
@@ -314,7 +315,7 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
                   </Button>
                 ))}
 
-                {/* Liquid Glass Custom Color Picker after Obsidian */}
+                {/* Liquid Glass Custom Color Picker on the same line after Obsidian */}
                 <ColorPickerPopover
                   open={customPickerOpen}
                   onOpenChange={setCustomPickerOpen}
@@ -327,13 +328,14 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
                       roleVariant="normal"
                       aria-pressed={isCustomColor || customPickerOpen}
                       aria-expanded={customPickerOpen}
+                      style={{ padding: '0 9px' }}
                       onClick={() => setCustomPickerOpen((v) => !v)}
                     >
                       <span
                         aria-hidden="true"
                         style={{
-                          width: 10,
-                          height: 10,
+                          width: 9,
+                          height: 9,
                           borderRadius: 99,
                           background: isCustomColor
                             ? livery
@@ -341,7 +343,7 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
                           display: 'inline-block',
                         }}
                       />
-                      {isCustomColor ? `Custom (${livery.toUpperCase()})` : 'Custom'}
+                      Custom
                     </Button>
                   }
                 />
@@ -404,14 +406,29 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
                 </div>
               </div>
 
-              <div>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                  paddingTop: 12,
+                  borderTop: '0.5px solid var(--separator)',
+                }}
+              >
+                <div>
+                  <div className="t-callout">Sandbox Mode</div>
+                  <div className="t-micro">
+                    Unlimited capital, no bankruptcy, and free aircraft orders for experimentation.
+                  </div>
+                </div>
                 <Button
                   size="sm"
                   roleVariant="normal"
                   aria-pressed={sandbox}
                   onClick={() => setSandbox((v) => !v)}
                 >
-                  Sandbox Mode: {sandbox ? 'On' : 'Off'}
+                  {sandbox ? 'Enabled' : 'Off'}
                 </Button>
               </div>
             </section>
