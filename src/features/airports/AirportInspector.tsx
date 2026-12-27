@@ -3,6 +3,7 @@ import type { WorldDataset } from '@/data/worldLoader';
 import { getAirportMarketShare } from '@/sim/competition';
 import { getUsedSlotsAtAirport } from '@/sim/economics';
 import { computeHubUpgradeEligibility } from '@/sim/fleet';
+import { computeHotAndHighRangeFactor, isCurfewAirport } from '@/sim/network';
 import { useGameStore } from '@/state/gameStore';
 import { useMapStore } from '@/state/mapStore';
 import { Button, Inspector } from '@/ui';
@@ -46,6 +47,8 @@ export function AirportInspector({ world }: AirportInspectorProps) {
   const slotsUsed = airport && player ? getUsedSlotsAtAirport(player, airport.iata) : 0;
   const slotsCap = gatesHere * AIRPORTS.slotsPerGatePerWeek;
   const isSelfHandled = airport ? Boolean(player?.selfHandledStations[airport.iata]) : false;
+  const hasMroHangar = airport ? Boolean(player?.mroHangars?.[airport.iata]) : false;
+  const hasLounge = airport ? Boolean(player?.ffp?.lounges[airport.iata]) : false;
 
   const hubStatus = useMemo(() => {
     if (!airport || !player || !world) return null;
@@ -123,6 +126,16 @@ export function AirportInspector({ world }: AirportInspectorProps) {
                 ? `Home · ${HUB_TIER_LABELS[hubStatus?.currentTier ?? 'none']}`
                 : `${airport.tier} airport`}
             </span>
+            {isCurfewAirport(airport.iata) && (
+              <span className="ap-tier-badge" style={{ color: 'var(--warn-text)' }}>
+                Night Curfew
+              </span>
+            )}
+            {computeHotAndHighRangeFactor(airport) < 1 && (
+              <span className="ap-tier-badge" style={{ color: 'var(--warn-text)' }}>
+                Hot &amp; High ({formatInt(airport.elevationFt)} ft)
+              </span>
+            )}
           </>
         )
       }
@@ -237,6 +250,52 @@ export function AirportInspector({ world }: AirportInspectorProps) {
                   onClick={() => void handleToggleSelfHandled()}
                 >
                   {isSelfHandled ? 'Active' : 'Enable'}
+                </Button>
+              </div>
+
+              <div className="ap-row" style={{ alignItems: 'center' }}>
+                <div>
+                  <div className="t-callout">Ownable MRO Hangar</div>
+                  <div className="t-micro t-num">
+                    {hasMroHangar
+                      ? 'Active · -30% C/D checks · -18% fleet maint'
+                      : `${formatMoneyCompact(FLEET.mroHangarBuildCostByTierUsd[airport.tier])} · -30% checks · -18% maint`}
+                  </div>
+                </div>
+                <Button
+                  size="sm"
+                  roleVariant="normal"
+                  disabled={gatesHere === 0 || hasMroHangar}
+                  onClick={async () => {
+                    const res = await applyOrder({ type: 'BUILD_MRO_HANGAR', iata: airport.iata });
+                    if (res.ok) showToast(`Opened MRO Hangar at ${airport.iata}!`);
+                    else if (res.error) showToast(res.error);
+                  }}
+                >
+                  {hasMroHangar ? 'Built' : 'Build'}
+                </Button>
+              </div>
+
+              <div className="ap-row" style={{ alignItems: 'center' }}>
+                <div>
+                  <div className="t-callout">Flagship FFP Lounge</div>
+                  <div className="t-micro t-num">
+                    {hasLounge
+                      ? 'Open · +5% Business & First capture'
+                      : `${formatMoneyCompact(airport.tier === 'mega' ? 4_500_000 : airport.tier === 'major' ? 2_800_000 : 1_400_000)} · boosts premium yield`}
+                  </div>
+                </div>
+                <Button
+                  size="sm"
+                  roleVariant="normal"
+                  disabled={gatesHere === 0 || hasLounge}
+                  onClick={async () => {
+                    const res = await applyOrder({ type: 'BUILD_LOUNGE', iata: airport.iata });
+                    if (res.ok) showToast(`Opened Flagship Lounge at ${airport.iata}!`);
+                    else if (res.error) showToast(res.error);
+                  }}
+                >
+                  {hasLounge ? 'Open' : 'Build'}
                 </Button>
               </div>
 

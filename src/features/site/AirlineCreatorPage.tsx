@@ -1,12 +1,21 @@
 import { START } from '@/data/balance';
+import type { AircraftClass } from '@/data/types';
 import { loadWorldDataset } from '@/data/worldLoader';
 import type { WorldDataset } from '@/data/worldLoader';
-import type { Difficulty } from '@/sim/types';
+import { SCENARIOS, computeWeeklyChallengeSeed } from '@/sim/era';
+import type { Difficulty, GameEra, LiveryDesign, ScenarioId } from '@/sim/types';
 import { useGameStore } from '@/state/gameStore';
 import { useMapStore } from '@/state/mapStore';
 import { Button, ColorPickerPopover } from '@/ui';
+import {
+  LIVERY_EMBLEMS,
+  LIVERY_FINISHES,
+  LIVERY_TEMPLATES,
+  LiveryAircraftSvg,
+  defaultLiveryDesign,
+} from '@/ui/LiveryPreview';
 import { formatInt, formatMoneyCompact } from '@/ui/format';
-import { ArrowLeft, MapPin, PlaneTakeoff, Search } from 'lucide-react';
+import { ArrowLeft, Calendar, MapPin, PlaneTakeoff, Search, Trophy } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { SiteFooter, SiteHeader } from './SiteHeader';
 import type { AppRoute } from './SiteHeader';
@@ -27,6 +36,8 @@ const DIFFICULTIES: { id: Difficulty; label: string }[] = [
 
 const RIVAL_COUNTS = [5, 15, 25, 40, 60] as const;
 
+const ERA_START_YEARS = [1950, 1960, 1970, 1978, 1990, 2005, 2015] as const;
+
 const LIVERY_COLORS = [
   { name: 'Cobalt', hex: '#0071E3' },
   { name: 'Crimson', hex: '#D41F27' },
@@ -36,6 +47,14 @@ const LIVERY_COLORS = [
   { name: 'Obsidian', hex: '#1C1C1E' },
 ] as const;
 
+const PREVIEW_CLASSES: { id: AircraftClass; label: string }[] = [
+  { id: 'narrow', label: 'Narrow' },
+  { id: 'wide', label: 'Wide' },
+  { id: 'flagship', label: 'Double-Deck' },
+  { id: 'turboprop', label: 'Turboprop' },
+  { id: 'freighter', label: 'Freighter' },
+];
+
 export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorPageProps) {
   const startNewGame = useGameStore((s) => s.startNewGame);
   const setOnboardingActive = useGameStore((s) => s.setOnboardingActive);
@@ -43,11 +62,18 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
   const showToast = useMapStore((s) => s.showToast);
 
   const [world, setWorld] = useState<WorldDataset | null>(null);
+  const [scenarioId, setScenarioId] = useState<ScenarioId>('freeplay');
   // Airline Name always starts empty so the player names their own carrier
   const [airlineName, setAirlineName] = useState('');
   const [livery, setLivery] = useState<string>('#0071E3');
+  const [liveryDesign, setLiveryDesign] = useState<LiveryDesign>(() =>
+    defaultLiveryDesign('#0071E3'),
+  );
+  const [previewClass, setPreviewClass] = useState<AircraftClass>('narrow');
   const [homeHub, setHomeHub] = useState('VIE');
   const [hubQuery, setHubQuery] = useState('');
+  const [era, setEra] = useState<GameEra>('classic');
+  const [startYear, setStartYear] = useState<number>(1970);
   const [difficulty, setDifficulty] = useState<Difficulty>('standard');
   const [rivalsCount, setRivalsCount] = useState<number>(25);
   const [sandbox, setSandbox] = useState(false);
@@ -64,10 +90,35 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
     };
   }, []);
 
+  const handleSelectScenario = (id: ScenarioId) => {
+    setScenarioId(id);
+    const spec = SCENARIOS.find((s) => s.id === id);
+    if (!spec) return;
+    setHomeHub(spec.homeAirportId);
+    setDifficulty(spec.difficulty);
+    setEra(spec.era);
+    if (spec.era === 'historical') setStartYear(spec.startYear);
+    setRivalsCount(spec.rivalsCount);
+    setSandbox(false);
+    if (id === 'freight_king') setPreviewClass('freighter');
+    else if (id === 'island_hopper') setPreviewClass('turboprop');
+  };
+
+  const handleBrandColorChange = (hex: string) => {
+    setLivery(hex);
+    setLiveryDesign((prev) => ({
+      ...prev,
+      primary: hex,
+      engineColor: hex,
+      wingletColor: hex,
+    }));
+  };
+
   const selectedAirport = world?.airportsByIata.get(homeHub);
   const selectedCountry = selectedAirport
     ? world?.countriesById.get(selectedAirport.countryId)
     : undefined;
+  const activeScenario = SCENARIOS.find((s) => s.id === scenarioId) ?? SCENARIOS[0];
 
   const isCustomColor = !LIVERY_COLORS.some((c) => c.hex.toLowerCase() === livery.toLowerCase());
 
@@ -102,20 +153,23 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
     if (!trimmedName) return;
     setLaunching(true);
     try {
-      // Random world seed generated silently behind the scenes
-      const randomSeed = Math.floor(100_000 + Math.random() * 899_999);
+      const seed =
+        scenarioId === 'weekly_seed'
+          ? computeWeeklyChallengeSeed()
+          : Math.floor(100_000 + Math.random() * 899_999);
       await startNewGame({
         airlineName: trimmedName,
         livery,
+        liveryDesign,
         homeAirportId: homeHub,
         difficulty,
-        seed: randomSeed,
+        seed,
         sandbox,
         rivalsCount,
-        era: 'classic',
-        startYear: 2026,
+        era,
+        startYear: era === 'historical' ? startYear : 2026,
+        scenarioId,
       });
-      // Prompt the player with the Yes/No tutorial choice upon entering their new airline
       setOnboardingActive(true, true);
       if (selectedAirport) {
         requestCamera({
@@ -150,8 +204,8 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
           <div>
             <h1 className="page-head__title">Airline Creator</h1>
             <p className="page-head__sub">
-              Name your carrier, pick your global Home Hub from 4,009 real airports, choose your
-              brand color, and set your difficulty.
+              Choose a career scenario or freeplay, name your carrier, pick any of 4,009 Home Hubs,
+              design your livery, and pick Classic (2026) or Historical Era (1950-2050).
             </p>
           </div>
           {hasSavedGame && (
@@ -169,10 +223,54 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
         <div className="creator-grid">
           {/* Left Column: Full Configuration */}
           <div className="creator-stack">
-            {/* 1. Identity */}
+            {/* 0. Scenarios & Weekly Challenge */}
+            <section className="creator-card" aria-labelledby="creator-scenarios">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Trophy size={16} strokeWidth={1.75} aria-hidden="true" />
+                <h2 id="creator-scenarios" className="t-title-2" style={{ margin: 0 }}>
+                  1. Career Mode &amp; Scenarios
+                </h2>
+              </div>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                  gap: 8,
+                }}
+              >
+                {SCENARIOS.map((sc) => (
+                  <button
+                    key={sc.id}
+                    type="button"
+                    className="creator-hub-btn"
+                    aria-pressed={scenarioId === sc.id}
+                    onClick={() => handleSelectScenario(sc.id)}
+                  >
+                    <div
+                      style={{
+                        width: '100%',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        gap: 6,
+                      }}
+                    >
+                      <span className="t-callout" style={{ fontWeight: 700 }}>
+                        {sc.title}
+                      </span>
+                    </div>
+                    <span className="t-micro" style={{ color: 'var(--tint-text)', fontWeight: 600 }}>
+                      {sc.badge}
+                    </span>
+                    <span className="t-micro">{sc.summary}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            {/* 2. Identity */}
             <section className="creator-card" aria-labelledby="creator-identity">
               <h2 id="creator-identity" className="t-title-2" style={{ margin: 0 }}>
-                1. Airline Identity
+                2. Airline Identity
               </h2>
               <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <span className="t-caption">Airline Name</span>
@@ -187,7 +285,7 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
               </label>
             </section>
 
-            {/* 2. Home Hub Picker (inside Airline Creator) */}
+            {/* 3. Home Hub Picker */}
             <section className="creator-card" aria-labelledby="creator-hub">
               <div
                 style={{
@@ -198,7 +296,7 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
                 }}
               >
                 <h2 id="creator-hub" className="t-title-2" style={{ margin: 0 }}>
-                  2. Home Hub
+                  3. Home Hub
                 </h2>
                 <span className="t-caption t-num">
                   Selected:{' '}
@@ -274,7 +372,7 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
               </div>
             </section>
 
-            {/* 3. Brand Color (+ Custom color picker after Obsidian) */}
+            {/* 4. Brand Color & Livery Studio 2.0 */}
             <section className="creator-card" aria-labelledby="creator-livery">
               <div
                 style={{
@@ -285,12 +383,13 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
                 }}
               >
                 <h2 id="creator-livery" className="t-title-2" style={{ margin: 0 }}>
-                  3. Brand Color
+                  4. Brand Color &amp; Livery Studio 2.0
                 </h2>
-                <span className="t-micro" style={{ color: 'var(--label-2)' }}>
-                  Livery Studio under development
+                <span className="t-micro" style={{ color: 'var(--tint-text)', fontWeight: 600 }}>
+                  Live Multi-Airframe Preview
                 </span>
               </div>
+
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
                 {LIVERY_COLORS.map((c) => (
                   <Button
@@ -299,7 +398,7 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
                     roleVariant="normal"
                     aria-pressed={livery.toLowerCase() === c.hex.toLowerCase()}
                     style={{ padding: '0 9px' }}
-                    onClick={() => setLivery(c.hex)}
+                    onClick={() => handleBrandColorChange(c.hex)}
                   >
                     <span
                       aria-hidden="true"
@@ -315,12 +414,11 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
                   </Button>
                 ))}
 
-                {/* Liquid Glass Custom Color Picker on the same line after Obsidian */}
                 <ColorPickerPopover
                   open={customPickerOpen}
                   onOpenChange={setCustomPickerOpen}
                   value={livery}
-                  onChange={setLivery}
+                  onChange={handleBrandColorChange}
                   ariaLabel="Custom brand color picker"
                   trigger={
                     <Button
@@ -348,9 +446,48 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
                   }
                 />
               </div>
+
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                {LIVERY_TEMPLATES.map((t) => (
+                  <Button
+                    key={t.id}
+                    size="sm"
+                    roleVariant="normal"
+                    aria-pressed={liveryDesign.template === t.id}
+                    onClick={() => setLiveryDesign((d) => ({ ...d, template: t.id }))}
+                  >
+                    {t.label}
+                  </Button>
+                ))}
+              </div>
+
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                {LIVERY_EMBLEMS.map((em) => (
+                  <Button
+                    key={em.id}
+                    size="sm"
+                    roleVariant="normal"
+                    aria-pressed={(liveryDesign.emblem ?? 'wings') === em.id}
+                    onClick={() => setLiveryDesign((d) => ({ ...d, emblem: em.id }))}
+                  >
+                    {em.label}
+                  </Button>
+                ))}
+                {LIVERY_FINISHES.map((fin) => (
+                  <Button
+                    key={fin.id}
+                    size="sm"
+                    roleVariant="normal"
+                    aria-pressed={(liveryDesign.finish ?? 'gloss') === fin.id}
+                    onClick={() => setLiveryDesign((d) => ({ ...d, finish: fin.id }))}
+                  >
+                    {fin.label}
+                  </Button>
+                ))}
+              </div>
             </section>
 
-            {/* 4. Difficulty & Competition (Historical Era disabled for now; World Seed hidden & random) */}
+            {/* 5. Era, Difficulty & Competition */}
             <section className="creator-card" aria-labelledby="creator-rules">
               <div
                 style={{
@@ -361,11 +498,51 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
                 }}
               >
                 <h2 id="creator-rules" className="t-title-2" style={{ margin: 0 }}>
-                  4. Difficulty &amp; Competition
+                  5. Era, Difficulty &amp; Competition
                 </h2>
-                <span className="t-micro" style={{ color: 'var(--label-2)' }}>
-                  Classic (2026) · Historical Era coming soon
+                <span className="t-micro" style={{ color: 'var(--label-2)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  <Calendar size={12} aria-hidden="true" />
+                  {era === 'historical' ? `Historical (${startYear}-2050)` : 'Classic (2026)'}
                 </span>
+              </div>
+
+              <div>
+                <div className="t-caption" style={{ marginBottom: 6 }}>
+                  Timeline Era
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                  <Button
+                    size="sm"
+                    roleVariant="normal"
+                    aria-pressed={era === 'classic'}
+                    onClick={() => setEra('classic')}
+                  >
+                    Classic Era (2026)
+                  </Button>
+                  <Button
+                    size="sm"
+                    roleVariant="normal"
+                    aria-pressed={era === 'historical'}
+                    onClick={() => setEra('historical')}
+                  >
+                    Historical Era (1950-2050)
+                  </Button>
+                </div>
+                {era === 'historical' && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginTop: 8 }}>
+                    {ERA_START_YEARS.map((yr) => (
+                      <Button
+                        key={yr}
+                        size="sm"
+                        roleVariant="normal"
+                        aria-pressed={startYear === yr}
+                        onClick={() => setStartYear(yr)}
+                      >
+                        {yr}
+                      </Button>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div>
@@ -434,7 +611,7 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
             </section>
           </div>
 
-          {/* Right Column: Live Airline Dossier Preview */}
+          {/* Right Column: Live Airline Dossier + Livery 2.0 Preview */}
           <aside className="creator-card creator-sticky" aria-label="Live airline dossier">
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <span
@@ -450,7 +627,10 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
                 }}
               />
               <div>
-                <div className="t-title-2" style={{ color: trimmedName ? undefined : 'var(--label-3)' }}>
+                <div
+                  className="t-title-2"
+                  style={{ color: trimmedName ? undefined : 'var(--label-3)' }}
+                >
                   {trimmedName || 'Unnamed Airline'}
                 </div>
                 <div className="t-caption">
@@ -461,7 +641,55 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
               </div>
             </div>
 
+            <div
+              style={{
+                padding: '10px 8px 6px',
+                borderRadius: 14,
+                background: 'var(--surface-2)',
+                border: '0.5px solid var(--separator)',
+              }}
+            >
+              <LiveryAircraftSvg
+                design={liveryDesign}
+                airlineName={trimmedName || 'Airlinova'}
+                aircraftClass={previewClass}
+                width={340}
+              />
+              <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  justifyContent: 'center',
+                  gap: 4,
+                  marginTop: 4,
+                }}
+              >
+                {PREVIEW_CLASSES.map((c) => (
+                  <Button
+                    key={c.id}
+                    size="sm"
+                    roleVariant="plain"
+                    aria-pressed={previewClass === c.id}
+                    style={{ fontSize: 11, height: 24, padding: '0 7px' }}
+                    onClick={() => setPreviewClass(c.id)}
+                  >
+                    {c.label}
+                  </Button>
+                ))}
+              </div>
+            </div>
+
             <div>
+              <div className="creator-summary-row">
+                <span style={{ color: 'var(--label-2)' }}>Scenario</span>
+                <span style={{ fontWeight: 600 }}>{activeScenario?.title}</span>
+              </div>
+              <div className="creator-summary-row">
+                <span style={{ color: 'var(--label-2)' }}>Era</span>
+                <span className="t-num">
+                  {era === 'historical' ? `${startYear} - 2050` : 'Classic 2026'}
+                </span>
+              </div>
               <div className="creator-summary-row">
                 <span style={{ color: 'var(--label-2)' }}>Home Hub</span>
                 <span className="t-num" style={{ fontWeight: 600 }}>
@@ -473,18 +701,14 @@ export function AirlineCreatorPage({ onNavigate, hasSavedGame }: AirlineCreatorP
                   {selectedAirport ? `${selectedAirport.iata} · ${selectedAirport.name}` : homeHub}
                 </span>
               </div>
-              {selectedAirport && (
-                <div className="creator-summary-row">
-                  <span style={{ color: 'var(--label-2)' }}>Runway · Airport Tier</span>
-                  <span className="t-num" style={{ textTransform: 'capitalize' }}>
-                    {formatInt(selectedAirport.runwayM)} m · {selectedAirport.tier}
-                  </span>
-                </div>
-              )}
               <div className="creator-summary-row">
                 <span style={{ color: 'var(--label-2)' }}>Starting Capital</span>
                 <span className="t-num" style={{ fontWeight: 600, color: 'var(--profit-text)' }}>
-                  {formatMoneyCompact(START.startingCashUsd * START.difficultyCashScale[difficulty])}
+                  {sandbox
+                    ? 'Unlimited ($500M)'
+                    : formatMoneyCompact(
+                        START.startingCashUsd * START.difficultyCashScale[difficulty],
+                      )}
                 </span>
               </div>
               <div className="creator-summary-row">

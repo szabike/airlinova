@@ -1,4 +1,3 @@
-import { MapShellPage } from '@/features/mapShell/MapShellPage';
 import { AirlineCreatorPage } from '@/features/site/AirlineCreatorPage';
 import { DevlogPage } from '@/features/site/DevlogPage';
 import { FaqPage } from '@/features/site/FaqPage';
@@ -8,6 +7,9 @@ import { listSaveSlots } from '@/state/saveDb';
 import { ThemeProvider } from '@/ui';
 import { Suspense, lazy, useEffect, useState } from 'react';
 
+const MapShellPage = lazy(() =>
+  import('@/features/mapShell/MapShellPage').then((m) => ({ default: m.MapShellPage })),
+);
 const StyleGuidePage = lazy(() =>
   import('@/features/styleguide/StyleGuidePage').then((m) => ({ default: m.StyleGuidePage })),
 );
@@ -95,11 +97,13 @@ export function App() {
         <AirlineCreatorPage onNavigate={navigate} hasSavedGame={hasSavedGame} />
       )}
       {route === 'play' && (
-        <MapShellPage
-          onNavigateStyleGuide={() => navigate('styleguide')}
-          onNavigateNewGame={() => navigate('create')}
-          onNavigateHome={() => navigate('home')}
-        />
+        <Suspense fallback={<div className="map-shell-canvas" aria-hidden="true" />}>
+          <MapShellPage
+            onNavigateStyleGuide={() => navigate('styleguide')}
+            onNavigateNewGame={() => navigate('create')}
+            onNavigateHome={() => navigate('home')}
+          />
+        </Suspense>
       )}
       {route === 'styleguide' && (
         <Suspense fallback={null}>

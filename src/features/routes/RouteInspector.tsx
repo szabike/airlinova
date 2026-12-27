@@ -1,5 +1,7 @@
-import { TIME } from '@/data/balance';
+import { FLEET, TIME } from '@/data/balance';
 import type { WorldDataset } from '@/data/worldLoader';
+import { defaultDepartureHourForWave, isCurfewAirport } from '@/sim/network';
+import type { CabinFareMap, WaveBankId } from '@/sim/types';
 import { useGameStore } from '@/state/gameStore';
 import { useMapStore } from '@/state/mapStore';
 import { Button, Inspector } from '@/ui';
@@ -28,12 +30,16 @@ export function RouteInspector({ world }: RouteInspectorProps) {
 
   const [freq, setFreq] = useState(route?.freqPerWeek ?? 14);
   const [fare, setFare] = useState(route?.fareUsd ?? 180);
+  const [cabinFaresDraft, setCabinFaresDraft] = useState<CabinFareMap | null>(
+    route?.cabinFares ?? null,
+  );
   const [confirmClose, setConfirmClose] = useState(false);
 
   useEffect(() => {
     if (!route) return;
     setFreq(route.freqPerWeek);
     setFare(route.fareUsd);
+    setCabinFaresDraft(route.cabinFares ?? null);
     setConfirmClose(false);
   }, [route]);
 
@@ -121,6 +127,17 @@ export function RouteInspector({ world }: RouteInspectorProps) {
                 {route.stats.seatsPerWeek.toLocaleString()})
               </span>
             </div>
+            {(route.stats.connectingPax ?? 0) > 0 && (
+              <div className="rp-row">
+                <span className="t-caption" style={{ color: 'var(--tint-text)' }}>
+                  Hub connecting transfers
+                </span>
+                <span className="t-callout t-num" style={{ color: 'var(--tint-text)' }}>
+                  +{(route.stats.connectingPax ?? 0).toLocaleString()} pax · +
+                  {formatMoneyCompact(route.stats.connectingRevenueUsd ?? 0)}/wk
+                </span>
+              </div>
+            )}
             <div className="rp-row">
               <span className="t-caption">Weekly revenue</span>
               <span className="t-callout t-num">{formatMoneyExact(route.stats.revenue)}</span>
@@ -195,6 +212,161 @@ export function RouteInspector({ world }: RouteInspectorProps) {
                 value={fare}
                 onChange={(e) => setFare(Number(e.target.value))}
               />
+            </div>
+
+            {/* Per-Cabin Load Factors & Independent Fare Controls (Y / W / J / F) */}
+            {route.stats.cabinLoads && (
+              <div style={{ paddingTop: 10, borderTop: '0.5px solid var(--separator)', marginTop: 8 }}>
+                <div className="rp-row" style={{ marginBottom: 6 }}>
+                  <span className="t-callout">4-Class Cabin Fares &amp; Load</span>
+                  {cabinFaresDraft ? (
+                    <Button
+                      size="sm"
+                      roleVariant="plain"
+                      onClick={async () => {
+                        setCabinFaresDraft(null);
+                        await applyOrder({ type: 'SET_CABIN_FARES', routeId: route.id });
+                        showToast('Reset route to automatic cabin fare multipliers.');
+                      }}
+                    >
+                      Auto fares
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      roleVariant="plain"
+                      onClick={() => {
+                        const m = FLEET.cabinFareMultiplier;
+                        setCabinFaresDraft({
+                          economy: Math.round(fare * m.economy),
+                          premium: Math.round(fare * m.premium),
+                          business: Math.round(fare * m.business),
+                          first: Math.round(fare * m.first),
+                        });
+                      }}
+                    >
+                      Custom fares
+                    </Button>
+                  )}
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {(
+                    [
+                      ['economy', 'Y · Econ'],
+                      ['premium', 'W · Prem'],
+                      ['business', 'J · Biz'],
+                      ['first', 'F · First'],
+                    ] as const
+                  ).map(([cls, lbl]) => {
+                    const stats = route.stats.cabinLoads?.[cls];
+                    if (!stats || stats.seats <= 0) return null;
+                    return (
+                      <div key={cls} style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                        <div className="rp-row" style={{ alignItems: 'center' }}>
+                          <span className="t-micro">
+                            {lbl} · {(stats.lf * 100).toFixed(0)}% ({stats.pax}/{stats.seats})
+                          </span>
+                          {cabinFaresDraft ? (
+                            <input
+                              type="number"
+                              aria-label={`${lbl} fare USD`}
+                              className="rp-dest-input"
+                              style={{ width: 76, minHeight: 24, padding: '2px 6px', fontSize: 12 }}
+                              min={20}
+                              max={9999}
+                              value={cabinFaresDraft[cls]}
+                              onChange={(e) =>
+                                setCabinFaresDraft((prev) =>
+                                  prev ? { ...prev, [cls]: Number(e.target.value) || 20 } : prev,
+                                )
+                              }
+                            />
+                          ) : (
+                            <span className="t-micro t-num">${stats.fareUsd}</span>
+                          )}
+                        </div>
+                        <div
+                          style={{
+                            height: 5,
+                            borderRadius: 99,
+                            background: 'var(--fill-2)',
+                            overflow: 'hidden',
+                          }}
+                        >
+                          <div
+                            style={{
+                              width: `${Math.min(100, Math.round(stats.lf * 100))}%`,
+                              height: '100%',
+                              background: stats.lf >= 0.75 ? 'var(--profit)' : 'var(--tint)',
+                            }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {cabinFaresDraft && (
+                    <Button
+                      size="sm"
+                      roleVariant="primary"
+                      onClick={async () => {
+                        const res = await applyOrder({
+                          type: 'SET_CABIN_FARES',
+                          routeId: route.id,
+                          cabinFares: cabinFaresDraft,
+                        });
+                        if (res.ok) showToast('Applied custom 4-class cabin fares.');
+                      }}
+                    >
+                      Save cabin fares
+                    </Button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Hub Wave Bank & Departure Timetable Slot */}
+            <div style={{ paddingTop: 10, borderTop: '0.5px solid var(--separator)', marginTop: 8 }}>
+              <div className="rp-row" style={{ marginBottom: 6 }}>
+                <span className="t-callout">Hub Wave Bank</span>
+                <span className="t-micro">Align waves for +28% hub transfers</span>
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                {(
+                  [
+                    ['auto', 'Auto'],
+                    ['morning', 'Morning 07:00'],
+                    ['midday', 'Midday 12:00'],
+                    ['evening', 'Evening 18:00'],
+                    ['redeye', 'Red-Eye 23:00'],
+                  ] as [WaveBankId, string][]
+                ).map(([wb, label]) => (
+                  <Button
+                    key={wb}
+                    size="sm"
+                    roleVariant="normal"
+                    aria-pressed={(route.waveBank ?? 'auto') === wb}
+                    onClick={async () => {
+                      const depH = defaultDepartureHourForWave(wb);
+                      const res = await applyOrder({
+                        type: 'SET_ROUTE_SCHEDULE',
+                        routeId: route.id,
+                        waveBank: wb,
+                        departureHour: depH,
+                      });
+                      if (res.ok) showToast(`Assigned ${route.a} → ${route.b} to ${label} wave.`);
+                    }}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </div>
+              {(route.waveBank ?? 'auto') === 'redeye' &&
+                (isCurfewAirport(route.a) || isCurfewAirport(route.b)) && (
+                  <div className="t-micro" style={{ color: 'var(--warn-text)', marginTop: 6 }}>
+                    Night curfew advisory (23:00-06:00) at{' '}
+                    {isCurfewAirport(route.a) ? route.a : route.b} - consider Morning/Evening wave.
+                  </div>
+                )}
             </div>
           </div>
 

@@ -11,6 +11,7 @@ import type {
   WeeklyReport,
 } from '@/sim/types';
 import { getSimWorker } from '@/sim/workerClient';
+import { playCabinChime, playWeekTick } from '@/ui/sound';
 import { create } from 'zustand';
 import { immer } from 'zustand/middleware/immer';
 import { loadGameState, persistGameState } from './saveDb';
@@ -308,6 +309,7 @@ export const useGameStore = create<GameStoreState>()(
     launchRoute: async (order) => {
       const res = await get().applyOrder(order);
       if (res.ok) {
+        playCabinChime();
         set((d) => {
           d.routePlanner.open = false;
           d.routePlanner.destination = null;
@@ -338,6 +340,7 @@ export const useGameStore = create<GameStoreState>()(
 
       const playerBefore = game.airlines.find((a) => a.isPlayer);
       const prevCash = playerBefore?.cash ?? 0;
+      playWeekTick();
 
       set((d) => {
         d.isAdvancingWeek = true;

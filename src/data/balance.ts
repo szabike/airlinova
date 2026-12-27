@@ -9,8 +9,8 @@ import type { AircraftClass, AirportTier, HubTier } from './types';
  * - Contribution ≈ $269K/wk, fully-loaded profit ≈ $133K/wk
  * - Fuel spike 1.45× → ≈ -$34K/wk; rival entry → ≈ -$43K/wk
  */
-export const RULESET_VERSION = '2026.1';
-export const SAVE_SCHEMA_VERSION = 1;
+export const RULESET_VERSION = '2026.2';
+export const SAVE_SCHEMA_VERSION = 2;
 
 export const TIME = {
   weeksPerQuarter: 13,
@@ -112,6 +112,14 @@ export const OPERATIONS = {
   /** Weekly HQ overhead baseline + per-route admin cost. */
   hqBaseOverheadWeekUsd: 18_000,
   overheadPerRouteWeekUsd: 3_500,
+  /** Major noise-sensitive airports with night curfew restrictions (23:00-06:00 local). */
+  curfewAirports: ['LHR', 'FRA', 'ZRH', 'HND', 'SYD', 'ORY', 'STN', 'DUS', 'BER', 'SNA'] as const,
+  /** Elevation threshold (ft) above which "hot & high" density altitude trims takeoff range. */
+  hotAndHighThresholdFt: 3_500,
+  hotAndHighPenaltyPer1000Ft: 0.032,
+  /** Hub connecting transfer utility penalty and max detour ratio vs nonstop. */
+  hubTransferMaxDetourRatio: 1.38,
+  hubTransferBaseCaptureShare: 0.22,
 } as const;
 
 export const FUEL = {
@@ -172,6 +180,25 @@ export const FLEET = {
   leaseDepositWeeks: 12,
   leaseEarlyReturnRemainingFraction: 0.5,
   leaseBuyoutPremium: 0.1,
+  wetLeaseRateMultiplier: 1.28,
+  wetLeaseDepositWeeks: 4,
+  wetLeaseMinWeeks: 26,
+  p2fConversionCostFraction: 0.24,
+  p2fConversionDurationWeeks: 4,
+  mroHangarBuildCostByTierUsd: {
+    mega: 18_000_000,
+    major: 11_000_000,
+    regional: 6_500_000,
+    minor: 3_500_000,
+  } satisfies Record<AirportTier, number>,
+  mroHangarWeeklyCostByTierUsd: {
+    mega: 65_000,
+    major: 42_000,
+    regional: 24_000,
+    minor: 14_000,
+  } satisfies Record<AirportTier, number>,
+  mroHangarCheckDiscount: 0.3,
+  mroHangarMaintDiscount: 0.18,
   purchaseScheduleWeeksBeforeDelivery: [18, 12, 6] as const,
   bulkDiscounts: [
     { minUnits: 3, discount: 0.03 },

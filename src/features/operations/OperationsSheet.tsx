@@ -1,7 +1,7 @@
 import { CATERING, FLEET, TIME } from '@/data/balance';
 import type { WorldDataset } from '@/data/worldLoader';
 import { computeCrewRequirements } from '@/sim/fleet';
-import type { CateringLevelId } from '@/sim/types';
+import type { CateringLevelId, ServiceProfile } from '@/sim/types';
 import { useGameStore } from '@/state/gameStore';
 import { useMapStore } from '@/state/mapStore';
 import { Button, SegmentedControl, Sheet } from '@/ui';
@@ -14,6 +14,7 @@ interface OperationsSheetProps {
 
 const OPS_TABS = [
   { value: 'labour' as const, label: 'Labour & Catering' },
+  { value: 'service' as const, label: 'Product & Cargo' },
   { value: 'departures' as const, label: 'Departure Board' },
 ];
 
@@ -32,7 +33,7 @@ export function OperationsSheet({ world }: OperationsSheetProps) {
   const showToast = useMapStore((s) => s.showToast);
 
   const player = game?.airlines.find((a) => a.isPlayer);
-  const [opsTab, setOpsTab] = useState<'labour' | 'departures'>('labour');
+  const [opsTab, setOpsTab] = useState<'labour' | 'service' | 'departures'>('labour');
   const [myFlightsOnly, setMyFlightsOnly] = useState(false);
 
   const departureRows = useMemo(() => {
@@ -502,6 +503,164 @@ export function OperationsSheet({ world }: OperationsSheetProps) {
                       </button>
                     );
                   })}
+                </div>
+              </div>
+            </>
+          )}
+
+          {opsTab === 'service' && (
+            <>
+              {/* In-Flight Product & ULCC Ancillary Designer */}
+              <div className="content-card" style={{ padding: 14 }}>
+                <div className="t-headline" style={{ marginBottom: 4 }}>
+                  In-Flight Product &amp; Ancillary Fees
+                </div>
+                <p className="t-caption" style={{ margin: '0 0 12px' }}>
+                  Tune Wi-Fi, IFE, seat pitch, and checked-bag fees to run a five-star full-service
+                  carrier or a high-ancillary ULCC.
+                </p>
+                {(() => {
+                  const sp: ServiceProfile = player.serviceProfile ?? {
+                    wifiTier: 'paid',
+                    ifeTier: 'byod',
+                    baggageFeeUsd: 0,
+                    seatPitchInches: 31,
+                  };
+                  const updateSp = (patch: Partial<ServiceProfile>) =>
+                    void applyOrder({ type: 'SET_SERVICE_PROFILE', profile: { ...sp, ...patch } });
+                  return (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                      <div className="rp-row" style={{ alignItems: 'center' }}>
+                        <span className="t-callout">Onboard Wi-Fi</span>
+                        <div style={{ display: 'flex', gap: 5 }}>
+                          {(['none', 'paid', 'free'] as const).map((tier) => (
+                            <Button
+                              key={tier}
+                              size="sm"
+                              roleVariant="normal"
+                              aria-pressed={sp.wifiTier === tier}
+                              onClick={() => updateSp({ wifiTier: tier })}
+                            >
+                              {tier === 'none' ? 'None' : tier === 'paid' ? 'Paid' : 'Free Wi-Fi'}
+                            </Button>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="rp-row" style={{ alignItems: 'center' }}>
+                        <span className="t-callout">Entertainment (IFE)</span>
+                        <div style={{ display: 'flex', gap: 5 }}>
+                          {(['none', 'byod', 'seatback'] as const).map((tier) => (
+                            <Button
+                              key={tier}
+                              size="sm"
+                              roleVariant="normal"
+                              aria-pressed={sp.ifeTier === tier}
+                              onClick={() => updateSp({ ifeTier: tier })}
+                            >
+                              {tier === 'none'
+                                ? 'None'
+                                : tier === 'byod'
+                                  ? 'BYOD Stream'
+                                  : 'Seatback 4K'}
+                            </Button>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="rp-row" style={{ alignItems: 'center' }}>
+                        <span className="t-callout">Economy Seat Pitch</span>
+                        <div style={{ display: 'flex', gap: 5 }}>
+                          {([29, 31, 33] as const).map((pitch) => (
+                            <Button
+                              key={pitch}
+                              size="sm"
+                              roleVariant="normal"
+                              aria-pressed={sp.seatPitchInches === pitch}
+                              onClick={() => updateSp({ seatPitchInches: pitch })}
+                            >
+                              {pitch}&quot; {pitch === 29 ? '(ULCC)' : pitch === 33 ? '(Spacious)' : ''}
+                            </Button>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="rp-row" style={{ alignItems: 'center' }}>
+                        <div>
+                          <div className="t-callout">Checked Baggage Fee (ULCC Ancillary)</div>
+                          <div className="t-micro">
+                            ${sp.baggageFeeUsd}/bag · adds ancillary revenue on every flight
+                          </div>
+                        </div>
+                        <div style={{ display: 'flex', gap: 5 }}>
+                          {[0, 25, 40, 55].map((fee) => (
+                            <Button
+                              key={fee}
+                              size="sm"
+                              roleVariant="normal"
+                              aria-pressed={sp.baggageFeeUsd === fee}
+                              onClick={() => updateSp({ baggageFeeUsd: fee })}
+                            >
+                              {fee === 0 ? 'Free' : `$${fee}`}
+                            </Button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
+
+              {/* Recurring Freighter Cargo Tenders */}
+              <div className="content-card" style={{ padding: 14 }}>
+                <div className="t-headline" style={{ marginBottom: 4 }}>
+                  Freighter Cargo Tenders ({(game?.availableCargoContracts ?? []).length} open)
+                </div>
+                <p className="t-caption" style={{ margin: '0 0 10px' }}>
+                  Accept recurring airfreight contracts and assign a freighter to the listed
+                  corridor to collect weekly bonus payouts.
+                </p>
+                {(player.cargoContracts ?? []).length > 0 && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 10 }}>
+                    {(player.cargoContracts ?? []).map((cc) => (
+                      <div key={cc.id} className="rp-card" style={{ padding: '8px 10px' }}>
+                        <div className="rp-row">
+                          <span className="t-callout" style={{ fontWeight: 600 }}>
+                            {cc.shipper} ({cc.origin} ↔ {cc.destination})
+                          </span>
+                          <span className="t-callout t-num" style={{ color: 'var(--profit-text)' }}>
+                            +{formatMoneyCompact(cc.weeklyBonusUsd)}/wk · {cc.weeksLeft}w left
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {(game?.availableCargoContracts ?? []).map((cc) => (
+                    <div key={cc.id} className="rp-row" style={{ alignItems: 'center', padding: '6px 0', borderBottom: '0.5px solid var(--separator)' }}>
+                      <div>
+                        <div className="t-callout">
+                          {cc.shipper} · {cc.origin} ↔ {cc.destination}
+                        </div>
+                        <div className="t-micro">
+                          {cc.cargoClass.toUpperCase()} · {cc.weeklyTonnesRequired}t/wk · +
+                          {formatMoneyCompact(cc.weeklyBonusUsd)}/wk ({cc.weeksLeft}w)
+                        </div>
+                      </div>
+                      <Button
+                        size="sm"
+                        roleVariant="primary"
+                        onClick={async () => {
+                          const res = await applyOrder({
+                            type: 'ACCEPT_CARGO_CONTRACT',
+                            contractId: cc.id,
+                          });
+                          if (res.ok) showToast(`Accepted cargo tender from ${cc.shipper}!`);
+                          else if (res.error) showToast(res.error);
+                        }}
+                      >
+                        Accept
+                      </Button>
+                    </div>
+                  ))}
                 </div>
               </div>
             </>

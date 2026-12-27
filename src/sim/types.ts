@@ -12,6 +12,14 @@ export type { EconomyPhase };
 export type Difficulty = 'relaxed' | 'standard' | 'hard' | 'brutal';
 export type GameEra = 'classic' | 'historical';
 
+export type ScenarioId =
+  | 'freeplay'
+  | 'lcc_disruptor'
+  | 'oil_shock_1973'
+  | 'freight_king'
+  | 'island_hopper'
+  | 'weekly_seed';
+
 export interface NewGameConfig {
   airlineName: string;
   livery: string;
@@ -22,6 +30,8 @@ export interface NewGameConfig {
   rivalsCount?: number;
   era?: GameEra;
   startYear?: number;
+  scenarioId?: ScenarioId;
+  liveryDesign?: LiveryDesign;
 }
 
 export interface CabinConfig {
@@ -60,7 +70,33 @@ export interface Aircraft {
   maintenanceType?: 'C' | 'D';
   /** Manual lock marking this aircraft as fully scheduled (hides it from Available Planes). */
   fullyScheduled?: boolean;
+  /** Short-term ACMI wet-lease (includes crew, instant delivery, 4-wk deposit). */
+  isWetLease?: boolean;
+  /** True if converted from passenger airframe via P2F program. */
+  convertedToFreighter?: boolean;
+  /** Unplanned AOG grounding weeks left for aging high-hour frames. */
+  aogWeeksLeft?: number;
+  /** Cumulative career statistics for Aircraft Museum / Lifetime Logbook. */
+  deliveredWeek?: Week;
+  lifetimePax?: number;
+  lifetimeCargoKg?: number;
+  lifetimeRevenueUsd?: number;
   routeIds: Id[];
+}
+
+export interface RetiredAircraftRecord {
+  id: Id;
+  typeId: Id;
+  model: string;
+  reg: string;
+  deliveredWeek: Week;
+  retiredWeek: Week;
+  ageYears: number;
+  blockHours: number;
+  lifetimePax: number;
+  lifetimeCargoKg: number;
+  lifetimeRevenueUsd: number;
+  disposition: 'sold' | 'returned' | 'converted_p2f';
 }
 
 export interface UsedAircraftListing {
@@ -252,6 +288,22 @@ export interface RouteQualityBreakdown {
   otpAndReputation: number;
 }
 
+export interface CabinFareMap {
+  economy: number;
+  premium: number;
+  business: number;
+  first: number;
+}
+
+export interface CabinLoadBreakdown {
+  economy: { seats: number; pax: number; lf: number; fareUsd: number };
+  premium: { seats: number; pax: number; lf: number; fareUsd: number };
+  business: { seats: number; pax: number; lf: number; fareUsd: number };
+  first: { seats: number; pax: number; lf: number; fareUsd: number };
+}
+
+export type WaveBankId = 'auto' | 'morning' | 'midday' | 'evening' | 'redeye';
+
 export interface RouteStats {
   distanceKm: number;
   flightsPerWeek: number;
@@ -259,12 +311,18 @@ export interface RouteStats {
   demandTotal: number;
   capturedDemand: number;
   pax: number;
+  /** Subset of pax arriving/departing via 1-stop hub transfers across player's network. */
+  connectingPax?: number;
+  connectingRevenueUsd?: number;
+  /** Per-cabin breakdown across Y / W / J / F. */
+  cabinLoads?: CabinLoadBreakdown;
   loadFactor: number;
   refFareUsd: number;
   fareUsd: number;
   yieldCentsPerPkm: number;
   ticketRevenue: number;
   cargoRevenue: number;
+  ancillaryRevenue?: number;
   revenue: number;
   variableCosts: number;
   allocatedFixedCosts: number;
@@ -292,6 +350,12 @@ export interface Route {
   additionalAircraftIds?: Id[];
   freqPerWeek: number; // round trips per week
   fareUsd: number;
+  /** Optional independent per-cabin fare overrides (Y / W / J / F). */
+  cabinFares?: CabinFareMap;
+  /** Preferred hub wave departure bank for timetable scheduling & transfer boost. */
+  waveBank?: WaveBankId;
+  /** Preferred departure hour (0-23) in local origin time for visual 7-day Gantt timetable. */
+  departureHour?: number;
   seasonalFares: boolean;
   ageWeeks: number;
   stats: RouteStats;
@@ -320,6 +384,9 @@ export type LiveryTemplate =
   | 'stripes'
   | 'gradient';
 
+export type LiveryEmblem = 'none' | 'globe' | 'wings' | 'star' | 'compass' | 'crown' | 'bolt';
+export type LiveryFinish = 'gloss' | 'metallic' | 'matte';
+
 export interface LiveryDesign {
   template: LiveryTemplate;
   primary: string;
@@ -327,6 +394,57 @@ export interface LiveryDesign {
   accent: string;
   engineColor: string;
   wingletColor: string;
+  bellyColor?: string;
+  emblem?: LiveryEmblem;
+  finish?: LiveryFinish;
+  billboardText?: string;
+}
+
+export interface CargoContract {
+  id: Id;
+  shipper: string;
+  origin: Id;
+  destination: Id;
+  cargoClass: CargoClass;
+  weeklyTonnesRequired: number;
+  weeklyBonusUsd: number;
+  weeksLeft: number;
+  accepted: boolean;
+}
+
+export interface SlotAuction {
+  id: Id;
+  iata: Id;
+  city: string;
+  slotsCount: number;
+  minBidUsd: number;
+  currentBidUsd: number;
+  weeksLeft: number;
+}
+
+export interface CorporateContract {
+  id: Id;
+  companyName: string;
+  hubIata: Id;
+  weeklyBusinessPaxBonus: number;
+  weeklyRevenueBonusUsd: number;
+  minReputation: number;
+  weeksLeft: number;
+  active: boolean;
+}
+
+export interface ServiceProfile {
+  wifiTier: 'none' | 'paid' | 'free';
+  ifeTier: 'none' | 'byod' | 'seatback';
+  baggageFeeUsd: number; // 0 = included, 25-55 = ULCC ancillary
+  seatPitchInches: 29 | 31 | 33;
+}
+
+export interface FrequentFlyerProgram {
+  active: boolean;
+  name: string;
+  members: number;
+  lounges: Record<Id, boolean>;
 }
 
 export interface Airline {
@@ -366,6 +484,18 @@ export interface Airline {
   cateringLevel?: CateringLevelId;
   autoHireCrew?: boolean;
   liveryDesign?: LiveryDesign;
+  /** Owned MRO maintenance hangars by airport IATA (cuts C/D checks 30% & weekly maint 18%). */
+  mroHangars?: Record<Id, boolean>;
+  /** Retired, sold, or converted aircraft archive for the Airline Museum. */
+  retiredFleet?: RetiredAircraftRecord[];
+  /** Frequent Flyer Program & hub airport lounges. */
+  ffp?: FrequentFlyerProgram;
+  /** In-flight service, Wi-Fi, IFE, seat pitch, and ULCC baggage ancillary settings. */
+  serviceProfile?: ServiceProfile;
+  /** Active corporate travel contracts boosting business-class capture. */
+  corporateContracts?: CorporateContract[];
+  /** Accepted recurring cargo tenders. */
+  cargoContracts?: CargoContract[];
 }
 
 export interface FuelState {
@@ -609,6 +739,7 @@ export interface GameState {
   startYear: number;
   endYear: number | null;
   eraCompleted: boolean;
+  scenarioId?: ScenarioId;
   difficulty: Difficulty;
   sandbox: boolean;
   week: Week;
@@ -618,6 +749,10 @@ export interface GameState {
   liquidationOffers: LiquidationOffer[];
   rivalDecisions: RivalDecisionLog[];
   disruptions: MapDisruption[];
+  availableCargoContracts?: CargoContract[];
+  slotAuctions?: SlotAuction[];
+  availableCorpContracts?: CorporateContract[];
+  eraMilestonesShown?: string[];
   board: BoardState;
   fuel: FuelState;
   economy: EconomyState;
@@ -656,7 +791,7 @@ export interface CloseRouteOrder {
 export interface OrderAircraftOrder {
   type: 'ORDER_AIRCRAFT';
   typeId: Id;
-  mode: 'lease' | 'buy';
+  mode: 'lease' | 'wetlease' | 'buy';
   quantity: number;
   /** Optional custom 4-class cabin configuration applied at factory delivery. */
   cabinConfig?: CabinConfig;
@@ -832,7 +967,18 @@ export type SimOrder =
   | { type: 'TOGGLE_FULLY_SCHEDULED'; aircraftId: Id }
   | { type: 'CLOSE_STATION'; iata: Id }
   | { type: 'SET_LIVERY_DESIGN'; design: LiveryDesign }
-  | { type: 'ASSIGN_ROUTE_AIRCRAFT'; routeId: Id; aircraftId: Id; mode: 'add' | 'remove' };
+  | { type: 'ASSIGN_ROUTE_AIRCRAFT'; routeId: Id; aircraftId: Id; mode: 'add' | 'remove' }
+  | { type: 'SET_ROUTE_SCHEDULE'; routeId: Id; waveBank: WaveBankId; departureHour: number }
+  | { type: 'SET_CABIN_FARES'; routeId: Id; cabinFares?: CabinFareMap }
+  | { type: 'CONVERT_P2F'; aircraftId: Id }
+  | { type: 'BUILD_MRO_HANGAR'; iata: Id }
+  | { type: 'ACCEPT_CARGO_CONTRACT'; contractId: Id }
+  | { type: 'BID_SLOT_AUCTION'; auctionId: Id; bidUsd: number }
+  | { type: 'ACQUIRE_RIVAL_GATES'; rivalAirlineId: Id; iata: Id; count: number }
+  | { type: 'TOGGLE_FFP'; name?: string }
+  | { type: 'BUILD_LOUNGE'; iata: Id }
+  | { type: 'SET_SERVICE_PROFILE'; profile: ServiceProfile }
+  | { type: 'SIGN_CORP_CONTRACT'; contractId: Id };
 
 export interface RoutePreviewInput {
   a: Id;

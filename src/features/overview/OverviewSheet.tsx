@@ -224,17 +224,55 @@ export function OverviewSheet() {
     },
   ] as const;
 
+  const handleExportAnnualReport = () => {
+    if (!game || !player) return;
+    const topRoutes = [...player.routes]
+      .sort((a, b) => b.stats.fullyLoadedProfit - a.stats.fullyLoadedProfit)
+      .slice(0, 10);
+    const md = [
+      `# ${player.name} - Executive Annual Report (Week ${game.week})`,
+      '',
+      `- **Home Hub:** ${player.homeAirportId}`,
+      `- **Airline Valuation:** ${formatMoneyExact(player.valuationUsd)}`,
+      `- **Cash on Hand:** ${formatMoneyExact(player.cash)}`,
+      `- **Debt:** ${formatMoneyExact(player.debt)}`,
+      `- **Fleet Size:** ${player.fleet.length} active/ordered · ${player.retiredFleet?.length ?? 0} retired in museum`,
+      `- **Active Routes:** ${player.routes.length}`,
+      `- **Reputation / OTP:** ${player.reputation.toFixed(1)}/100 · ${player.otp}%`,
+      `- **Frequent Flyer Members:** ${formatInt(player.ffp?.members ?? 0)}`,
+      '',
+      '## Top Performing Routes',
+      ...(topRoutes.length === 0
+        ? ['- No active routes yet.']
+        : topRoutes.map(
+            (r) =>
+              `- **${r.a} → ${r.b}** (${r.freqPerWeek}×/wk, $${r.fareUsd}): ${(r.stats.loadFactor * 100).toFixed(1)}% LF, ${formatMoneyExact(r.stats.fullyLoadedProfit, true)}/wk`,
+          )),
+    ].join('\n');
+    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${player.name.toLowerCase().replace(/\s+/g, '-')}-annual-report-wk${game.week}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Downloaded Executive Annual Report (.md).');
+  };
+
   return (
     <Sheet
       open={open}
       onClose={() => setOpen(false)}
       title={player ? `${player.name} - Overview` : 'Airline Overview'}
-      subtitle={game ? `${formatGameWeek(game.week)} · Seed ${game.seed}` : undefined}
+      subtitle={game ? `${formatGameWeek(game.week)} · Valuation ${formatMoneyCompact(player?.valuationUsd ?? 10_000_000)}` : undefined}
       detent="large"
       cancelLabel="Close"
       doneLabel="Done"
       footer={
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          <Button size="sm" roleVariant="normal" onClick={handleExportAnnualReport}>
+            Annual Report (.md)
+          </Button>
           <Button
             size="sm"
             roleVariant="normal"
@@ -465,6 +503,115 @@ export function OverviewSheet() {
                           Seasonal On
                         </Button>
                       </div>
+                    </div>
+                  )}
+
+                  {/* Executive Route Profitability Matrix (Load Factor vs Yield Scatter Plot) */}
+                  {filteredRoutes.length >= 2 && (
+                    <div className="content-card" style={{ padding: 14 }}>
+                      <div className="rp-row" style={{ marginBottom: 6 }}>
+                        <span className="t-headline">Route Profitability Matrix</span>
+                        <span className="t-micro">
+                          X: Load Factor % · Y: Yield (¢/pkm) · Click any dot to inspect
+                        </span>
+                      </div>
+                      {(() => {
+                        const maxYield = Math.max(
+                          25,
+                          ...filteredRoutes.map((r) => r.stats.yieldCentsPerPkm),
+                        );
+                        return (
+                          <svg
+                            viewBox="0 0 420 140"
+                            style={{ width: '100%', height: 140, display: 'block' }}
+                            role="img"
+                            aria-label="Route profitability scatter plot"
+                          >
+                            <line
+                              x1="32"
+                              y1="116"
+                              x2="404"
+                              y2="116"
+                              stroke="currentColor"
+                              strokeOpacity="0.2"
+                            />
+                            <line
+                              x1="32"
+                              y1="14"
+                              x2="32"
+                              y2="116"
+                              stroke="currentColor"
+                              strokeOpacity="0.2"
+                            />
+                            <line
+                              x1="32"
+                              y1="65"
+                              x2="404"
+                              y2="65"
+                              stroke="currentColor"
+                              strokeOpacity="0.1"
+                              strokeDasharray="3 3"
+                            />
+                            <text x="36" y="132" fontSize="9" fill="currentColor" opacity="0.55">
+                              0% LF
+                            </text>
+                            <text x="200" y="132" fontSize="9" fill="currentColor" opacity="0.55">
+                              50% LF
+                            </text>
+                            <text x="368" y="132" fontSize="9" fill="currentColor" opacity="0.55">
+                              100% LF
+                            </text>
+                            <text x="4" y="22" fontSize="9" fill="currentColor" opacity="0.55">
+                              {Math.round(maxYield)}¢
+                            </text>
+                            {filteredRoutes.map((r) => {
+                              const cx = 32 + Math.min(1, Math.max(0, r.stats.loadFactor)) * 368;
+                              const cy =
+                                114 -
+                                Math.min(1, Math.max(0, r.stats.yieldCentsPerPkm / maxYield)) * 96;
+                              const fill =
+                                r.stats.fullyLoadedProfit > 0
+                                  ? 'var(--profit)'
+                                  : r.stats.fullyLoadedProfit < -25_000
+                                    ? 'var(--loss)'
+                                    : 'var(--warn)';
+                              return (
+                                <circle
+                                  key={r.id}
+                                  cx={cx}
+                                  cy={cy}
+                                  r={5.5}
+                                  fill={fill}
+                                  fillOpacity={0.85}
+                                  stroke="var(--bg-elevated)"
+                                  strokeWidth={1.2}
+                                  role="button"
+                                  tabIndex={0}
+                                  aria-label={`Inspect route ${r.a} to ${r.b}`}
+                                  style={{ cursor: 'pointer' }}
+                                  onClick={() => {
+                                    setOpen(false);
+                                    setSelectedRouteId(r.id);
+                                  }}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                      e.preventDefault();
+                                      setOpen(false);
+                                      setSelectedRouteId(r.id);
+                                    }
+                                  }}
+                                >
+                                  <title>
+                                    {r.a}→{r.b} · {(r.stats.loadFactor * 100).toFixed(0)}% LF ·{' '}
+                                    {r.stats.yieldCentsPerPkm}¢/pkm ·{' '}
+                                    {formatMoneyCompact(r.stats.fullyLoadedProfit, true)}/wk
+                                  </title>
+                                </circle>
+                              );
+                            })}
+                          </svg>
+                        );
+                      })()}
                     </div>
                   )}
 

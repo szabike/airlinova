@@ -9,14 +9,17 @@ import type { Map as MapLibreMap } from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { useEffect, useRef, useState } from 'react';
 import {
+  buildDisruptionZonesGeoJson,
+  buildLiveFlightsGeoJson,
+  buildSolarTerminatorGeoJson,
+} from './globeEffects';
+import {
   buildAirportGeoJson,
   buildDisruptionsGeoJson,
-  buildFlightPositionsGeoJson,
   buildGhostArcGeoJson,
   buildLiveRivalRoutesGeoJson,
   buildLiveRoutesGeoJson,
 } from './layers/airportsGeoJson';
-import { buildTerminatorGeoJson } from './layers/terminator';
 import { createMutedMapStyle } from './styles/mutedStyle';
 import type { MapTheme } from './styles/mutedStyle';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -111,12 +114,14 @@ export function MapView({ world }: MapViewProps) {
       currentDraft.open ? currentDraft.destination : null,
       world.airportsByIata,
     );
-    const flights = buildFlightPositionsGeoJson(
+    const flights = buildLiveFlightsGeoJson(
       currentRoutes,
+      currentState.game?.airlines.find((a) => a.isPlayer)?.fleet ?? EMPTY_FLEET,
       world.airportsByIata,
       useGameStore.getState().weekAnimProgress,
     );
-    const terminator = buildTerminatorGeoJson();
+    const terminator = buildSolarTerminatorGeoJson(currentState.game?.week ?? 1);
+    const disruptionZones = buildDisruptionZonesGeoJson(currentState.game?.disruptions ?? []);
 
     const isDark = theme === 'dark';
     const accent = isDark ? '#0091FF' : '#0088FF';
@@ -206,7 +211,32 @@ export function MapView({ world }: MapViewProps) {
       });
     }
 
-    // 3b. Live Map Disruptions (weather, strikes, ash, tourism booms)
+    // 3b. Live Map Disruptions (weather fronts, ash plumes, strikes, tourism booms)
+    if (!map.getSource('disruption-zones')) {
+      map.addSource('disruption-zones', { type: 'geojson', data: disruptionZones });
+      map.addLayer({
+        id: 'layer-disruptions-zone',
+        type: 'fill',
+        source: 'disruption-zones',
+        layout: {
+          visibility: worldLayers.weatherDisruptions ? 'visible' : 'none',
+        },
+        paint: {
+          'fill-color': [
+            'match',
+            ['get', 'kind'],
+            'boom',
+            profitColor,
+            'strike',
+            lossColor,
+            'ash',
+            lossColor,
+            warnColor,
+          ],
+          'fill-opacity': 0.16,
+        },
+      });
+    }
     if (!map.getSource('map-disruptions')) {
       map.addSource('map-disruptions', { type: 'geojson', data: disruptionsGeo });
       map.addLayer({
@@ -724,7 +754,7 @@ export function MapView({ world }: MapViewProps) {
     }
   }, [allAirlines, focusedRivalId, world]);
 
-  // Update live map disruptions dynamically
+  // Update live map disruptions & meteorological zone polygons dynamically
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !styleReadyRef.current) return;
@@ -732,7 +762,22 @@ export function MapView({ world }: MapViewProps) {
     if (src) {
       src.setData(buildDisruptionsGeoJson(disruptions));
     }
+    const zoneSrc = map.getSource('disruption-zones') as maplibregl.GeoJSONSource | undefined;
+    if (zoneSrc) {
+      zoneSrc.setData(buildDisruptionZonesGeoJson(disruptions));
+    }
   }, [disruptions]);
+
+  // Update seasonal solar terminator when week advances
+  const currentWeek = useGameStore((s) => s.game?.week ?? 1);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !styleReadyRef.current) return;
+    const src = map.getSource('terminator') as maplibregl.GeoJSONSource | undefined;
+    if (src) {
+      src.setData(buildSolarTerminatorGeoJson(currentWeek));
+    }
+  }, [currentWeek]);
 
   // Highlight selected aircraft's routes when inspecting in FleetInspector
   useEffect(() => {
@@ -764,16 +809,41 @@ export function MapView({ world }: MapViewProps) {
     }
   }, [routePlanner.open, routePlanner.origin, routePlanner.destination, world]);
 
-  // Update cosmetic live aircraft flight positions along active routes
+  // Continuous ambient live aircraft animation along active routes (respects Reduce Motion)
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !world || !styleReadyRef.current) return;
     const src = map.getSource('live-flights') as maplibregl.GeoJSONSource | undefined;
-    if (src) {
-      const progress = isAdvancingWeek ? weekAnimProgress : 0.35;
-      src.setData(buildFlightPositionsGeoJson(playerRoutes, world.airportsByIata, progress));
+    if (!src) return;
+
+    if (playerRoutes.length === 0) {
+      src.setData({ type: 'FeatureCollection', features: [] });
+      return;
     }
-  }, [playerRoutes, weekAnimProgress, isAdvancingWeek, world]);
+
+    if (reducedMotion) {
+      const progress = isAdvancingWeek ? weekAnimProgress : 0.35;
+      src.setData(
+        buildLiveFlightsGeoJson(playerRoutes, playerFleet, world.airportsByIata, progress),
+      );
+      return;
+    }
+
+    let rafId = 0;
+    let lastDraw = 0;
+    const tick = (now: number) => {
+      if (now - lastDraw >= 90) {
+        lastDraw = now;
+        const phase = isAdvancingWeek ? weekAnimProgress : (now / 26_000) % 1;
+        src.setData(
+          buildLiveFlightsGeoJson(playerRoutes, playerFleet, world.airportsByIata, phase),
+        );
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [playerRoutes, playerFleet, weekAnimProgress, isAdvancingWeek, reducedMotion, world]);
 
   // Swap basemap style when Light/Dark theme changes
   useEffect(() => {
@@ -798,6 +868,7 @@ export function MapView({ world }: MapViewProps) {
     setVis('layer-terminator', worldLayers.dayNight);
     setVis('layer-demand-heat', worldLayers.demandHeat);
     setVis('layer-rival-routes', worldLayers.rivalRoutes || Boolean(focusedRivalId));
+    setVis('layer-disruptions-zone', worldLayers.weatherDisruptions);
     setVis('layer-disruptions-ring', worldLayers.weatherDisruptions);
     setVis('layer-disruptions-label', worldLayers.weatherDisruptions);
     setVis('layer-routes-healthy', worldLayers.routes);

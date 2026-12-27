@@ -8,16 +8,22 @@ import {
 } from './demand';
 import type { PairMarket, RouteOffer } from './demand';
 import {
+  computeCargoCorridorMultiplier,
+  computeFourClassCabinLoads,
+} from './deepEcon';
+import {
   computeCabinSeatProductScore,
   computeCabinTotalSeats,
   computeCabinYieldMultiplier,
   computeEffectiveRangeKm,
   defaultCabinConfig,
 } from './fleet';
+import { computeHotAndHighRangeFactor } from './network';
 import type {
   Aircraft,
   Airline,
   CabinConfig,
+  CabinFareMap,
   CargoClass,
   RoutePreviewInput,
   RoutePreviewResult,
@@ -136,8 +142,10 @@ export function evaluateRouteEconomics(params: {
   /** Fraction of aircraft weekly fixed cost allocated to this route (0..1). */
   aircraftAllocationFraction?: number;
   cabinConfig?: CabinConfig;
+  cabinFares?: CabinFareMap;
   cargoClass?: CargoClass;
   selfHandledBonusFactor?: number;
+  baggageFeeUsd?: number;
 }): RouteStats {
   const {
     a,
@@ -177,9 +185,22 @@ export function evaluateRouteEconomics(params: {
   // Spill with 15% recapture if demand slightly exceeds capacity
   const rawPax = isFreighter ? 0 : Math.min(seatsPerWeek, capturedDemand);
   const spill = isFreighter ? 0 : Math.max(0, capturedDemand - seatsPerWeek);
-  const pax = isFreighter
+  const basePax = isFreighter
     ? 0
     : Math.min(seatsPerWeek, Math.round(rawPax + spill * DEMAND.spillRecaptureRate));
+
+  const fourClass = isFreighter
+    ? null
+    : computeFourClassCabinLoads({
+        cabinConfig: cfg,
+        flightsPerWeek,
+        baseCapturedPax: basePax,
+        baseFareUsd: fareUsd,
+        businessShare: market.businessShare,
+        cabinFares: params.cabinFares,
+      });
+
+  const pax = isFreighter ? 0 : params.cabinFares && fourClass ? fourClass.totalPax : basePax;
   const loadFactor = isFreighter
     ? cargoCapacityTonsWeek > 0
       ? Math.min(1, carriedTons / cargoCapacityTonsWeek)
@@ -188,19 +209,29 @@ export function evaluateRouteEconomics(params: {
       ? pax / seatsPerWeek
       : 0;
 
-  const ticketRevenue = isFreighter ? 0 : Math.round(pax * fareUsd * yieldMult);
+  const ticketRevenue = isFreighter
+    ? 0
+    : params.cabinFares && fourClass
+      ? fourClass.totalTicketRevenue
+      : Math.round(pax * fareUsd * yieldMult);
+  const cargoCorridorMult = isFreighter ? computeCargoCorridorMultiplier(a.iata, b.iata) : 1;
   const cargoRevenue = isFreighter
     ? Math.round(
         carriedTons *
           market.distanceKm *
           0.38 *
           cargoClassMult *
+          cargoCorridorMult *
           (fareUsd / Math.max(40, market.refFareUsd)),
       )
     : Math.round(
         flightsPerWeek * (acType.cargoKg / 1000) * market.distanceKm * OPERATIONS.bellyCargoUsdPerTonKm,
       );
-  const revenue = ticketRevenue + cargoRevenue;
+  const ancillaryRevenue =
+    !isFreighter && (params.baggageFeeUsd ?? 0) > 0
+      ? Math.round(pax * (params.baggageFeeUsd ?? 0) * 0.42)
+      : 0;
+  const revenue = ticketRevenue + cargoRevenue + ancillaryRevenue;
 
   // Variable costs
   const fuel = Math.round(
@@ -277,12 +308,14 @@ export function evaluateRouteEconomics(params: {
     demandTotal: market.totalDemandWeek,
     capturedDemand,
     pax,
+    cabinLoads: fourClass?.breakdown,
     loadFactor,
     refFareUsd: market.refFareUsd,
     fareUsd,
     yieldCentsPerPkm,
     ticketRevenue,
     cargoRevenue,
+    ancillaryRevenue: ancillaryRevenue > 0 ? ancillaryRevenue : undefined,
     revenue,
     variableCosts,
     allocatedFixedCosts,
@@ -370,7 +403,13 @@ export function previewRoutePlan(
   let feasible = true;
   let infeasibleReason: string | undefined;
 
-  const effectiveRangeKm = computeEffectiveRangeKm(acType, fleetAc?.cabinConfig);
+  const hotHighFactor = Math.min(
+    computeHotAndHighRangeFactor(a),
+    computeHotAndHighRangeFactor(b),
+  );
+  const effectiveRangeKm = Math.round(
+    computeEffectiveRangeKm(acType, fleetAc?.cabinConfig) * hotHighFactor,
+  );
 
   if (a.iata === b.iata) {
     feasible = false;

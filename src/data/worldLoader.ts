@@ -1,3 +1,4 @@
+import { getCustomAircraftMods } from './mods';
 import type { AircraftType, Airport, Country, Metro } from './types';
 
 export interface WorldDataset {
@@ -28,7 +29,11 @@ export function loadWorldDataset(): Promise<WorldDataset> {
     const airports = airportsMod.default as Airport[];
     const metros = metrosMod.default as Metro[];
     const countries = countriesMod.default as Country[];
-    const aircraft = aircraftMod.default as AircraftType[];
+    const baseAircraft = aircraftMod.default as AircraftType[];
+    const customMods = getCustomAircraftMods();
+    const mergedMap = new Map(baseAircraft.map((a) => [a.id, a]));
+    for (const modAc of customMods) mergedMap.set(modAc.id, modAc);
+    const aircraft = Array.from(mergedMap.values());
 
     return {
       airports,

@@ -58,7 +58,7 @@ export function MarketSheet({ world }: MarketSheetProps) {
   const [brandsOpen, setBrandsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTypeId, setSelectedTypeId] = useState<string>('a320neo');
-  const [orderMode, setOrderMode] = useState<'lease' | 'buy'>('lease');
+  const [orderMode, setOrderMode] = useState<'lease' | 'wetlease' | 'buy'>('lease');
   const [quantity, setQuantity] = useState(1);
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [customReg, setCustomReg] = useState('');
@@ -167,6 +167,10 @@ export function MarketSheet({ world }: MarketSheetProps) {
   const discount = computeBulkDiscount(quantity);
   const leaseWeek = selectedType ? Math.round(selectedType.leaseWeekUsd * leaseMult) : 0;
   const leaseDepositTotal = leaseWeek * FLEET.leaseDepositWeeks * quantity;
+  const wetLeaseWeek = selectedType
+    ? Math.round(selectedType.leaseWeekUsd * FLEET.wetLeaseRateMultiplier * leaseMult)
+    : 0;
+  const wetLeaseDepositTotal = wetLeaseWeek * FLEET.wetLeaseDepositWeeks * quantity;
   const buyUnitPrice = selectedType ? Math.round(selectedType.priceUsd * (1 - discount)) : 0;
   const buyDepositTotal = Math.round(buyUnitPrice * FLEET.purchaseDepositPct) * quantity;
 
@@ -191,7 +195,9 @@ export function MarketSheet({ world }: MarketSheetProps) {
     }
     setCustomReg('');
     showToast(
-      `${orderMode === 'lease' ? 'Leased' : 'Ordered'} ${quantity}× ${selectedType.model}. Track arrival in Delivery Queue.`,
+      orderMode === 'wetlease'
+        ? `Wet-leased ${quantity}× ${selectedType.model} - ready to fly immediately with crew included!`
+        : `${orderMode === 'lease' ? 'Leased' : 'Ordered'} ${quantity}× ${selectedType.model}. Track arrival in Delivery Queue.`,
     );
   };
 
@@ -513,15 +519,15 @@ export function MarketSheet({ world }: MarketSheetProps) {
                   </div>
                 </div>
 
-                {/* Side-by-side Lease vs Buy comparison */}
-                <div className="mkt-compare">
+                {/* Lease vs Wet-Lease vs Buy comparison */}
+                <div className="mkt-compare" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
                   <button
                     type="button"
                     className="mkt-option-box"
                     aria-pressed={orderMode === 'lease'}
                     onClick={() => setOrderMode('lease')}
                   >
-                    <span className="t-headline">Lease</span>
+                    <span className="t-headline">Dry Lease</span>
                     <span className="t-title-2 t-num">{formatMoneyCompact(leaseWeek)}/wk</span>
                     <span className="t-micro t-num">
                       12-wk deposit: {formatMoneyCompact(leaseDepositTotal)}
@@ -530,6 +536,20 @@ export function MarketSheet({ world }: MarketSheetProps) {
                       Min {Math.round((selectedType.minLeaseWeeks / 52) * 10) / 10}y · Delivery ~
                       {Math.max(1, Math.round(selectedType.deliveryWeeks * 0.5))} wks
                     </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="mkt-option-box"
+                    aria-pressed={orderMode === 'wetlease'}
+                    onClick={() => setOrderMode('wetlease')}
+                  >
+                    <span className="t-headline">Wet-Lease (ACMI)</span>
+                    <span className="t-title-2 t-num">{formatMoneyCompact(wetLeaseWeek)}/wk</span>
+                    <span className="t-micro t-num">
+                      4-wk deposit: {formatMoneyCompact(wetLeaseDepositTotal)}
+                    </span>
+                    <span className="t-micro">Instant delivery · Crew included</span>
                   </button>
 
                   <button
@@ -740,7 +760,11 @@ export function MarketSheet({ world }: MarketSheetProps) {
                     <span className="t-caption">Upfront due today</span>
                     <span className="t-headline t-num">
                       {formatMoneyExact(
-                        orderMode === 'lease' ? leaseDepositTotal : buyDepositTotal,
+                        orderMode === 'lease'
+                          ? leaseDepositTotal
+                          : orderMode === 'wetlease'
+                            ? wetLeaseDepositTotal
+                            : buyDepositTotal,
                       )}
                     </span>
                   </div>
@@ -757,9 +781,11 @@ export function MarketSheet({ world }: MarketSheetProps) {
                   disabled={selectedType.class !== 'freighter' && (floorOver || totalSeats <= 0)}
                   onClick={() => void handlePlaceNewOrder()}
                 >
-                  {orderMode === 'lease'
-                    ? `Lease ${quantity}× ${selectedType.model}`
-                    : `Order ${quantity}× ${selectedType.model}`}
+                  {orderMode === 'wetlease'
+                    ? `Wet-Lease ${quantity}× ${selectedType.model} (Instant)`
+                    : orderMode === 'lease'
+                      ? `Lease ${quantity}× ${selectedType.model}`
+                      : `Order ${quantity}× ${selectedType.model}`}
                 </Button>
               </div>
             )}

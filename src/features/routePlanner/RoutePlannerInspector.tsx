@@ -519,13 +519,14 @@ export function RoutePlannerInspector({ world }: RoutePlannerInspectorProps) {
                         style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
                       >
                         <div className="t-caption">
-                          No aircraft in your fleet have enough remaining block hours or range for
-                          this route.
+                          {(game?.airlines.find((a) => a.isPlayer)?.fleet.length ?? 0) === 0
+                            ? 'Your fleet is empty. Visit the Aircraft Market to pick up an instant ACMI wet-lease, a used jet, or order factory-new aircraft.'
+                            : 'No aircraft in your fleet have enough remaining block hours or range for this route.'}
                         </div>
                         <div style={{ display: 'flex', gap: 8 }}>
                           <Button
                             size="sm"
-                            roleVariant="normal"
+                            roleVariant="primary"
                             onClick={() => {
                               closeRoutePlanner();
                               setMarketOpen(true);

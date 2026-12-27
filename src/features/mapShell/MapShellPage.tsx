@@ -12,21 +12,11 @@ import { CompetitionInspector } from '@/features/competition/CompetitionInspecto
 import { DemandInspector } from '@/features/demand/DemandInspector';
 import { EraCompleteModal } from '@/features/era/EraCompleteModal';
 import { BankruptcyModal } from '@/features/finance/BankruptcyModal';
-import { FinanceSheet } from '@/features/finance/FinanceSheet';
 import { FleetInspector } from '@/features/fleet/FleetInspector';
-import { HandbookSheet } from '@/features/handbook/HandbookSheet';
-import { MarketSheet } from '@/features/market/MarketSheet';
-import { MarketingSheet } from '@/features/marketing/MarketingSheet';
-import { NewGameSheet } from '@/features/newGame/NewGameSheet';
 import { OnboardingGuide } from '@/features/onboarding/OnboardingGuide';
-import { OperationsSheet } from '@/features/operations/OperationsSheet';
-import { OverviewSheet } from '@/features/overview/OverviewSheet';
-import { WeeklyReportSheet } from '@/features/reports/WeeklyReportSheet';
 import { RoutePlannerInspector } from '@/features/routePlanner/RoutePlannerInspector';
 import { RouteInspector } from '@/features/routes/RouteInspector';
-import { SaveLoadSheet } from '@/features/saves/SaveLoadSheet';
 import { CommandPalette } from '@/features/search/CommandPalette';
-import { SettingsSheet } from '@/features/settings/SettingsSheet';
 import { useGameStore } from '@/state/gameStore';
 import { useMapStore } from '@/state/mapStore';
 import type { LensId } from '@/state/mapStore';
@@ -37,6 +27,36 @@ import type { CSSProperties } from 'react';
 import './MapShellPage.css';
 
 const MapView = lazy(() => import('@/map/MapView').then((m) => ({ default: m.MapView })));
+const FinanceSheet = lazy(() =>
+  import('@/features/finance/FinanceSheet').then((m) => ({ default: m.FinanceSheet })),
+);
+const HandbookSheet = lazy(() =>
+  import('@/features/handbook/HandbookSheet').then((m) => ({ default: m.HandbookSheet })),
+);
+const MarketSheet = lazy(() =>
+  import('@/features/market/MarketSheet').then((m) => ({ default: m.MarketSheet })),
+);
+const MarketingSheet = lazy(() =>
+  import('@/features/marketing/MarketingSheet').then((m) => ({ default: m.MarketingSheet })),
+);
+const NewGameSheet = lazy(() =>
+  import('@/features/newGame/NewGameSheet').then((m) => ({ default: m.NewGameSheet })),
+);
+const OperationsSheet = lazy(() =>
+  import('@/features/operations/OperationsSheet').then((m) => ({ default: m.OperationsSheet })),
+);
+const OverviewSheet = lazy(() =>
+  import('@/features/overview/OverviewSheet').then((m) => ({ default: m.OverviewSheet })),
+);
+const WeeklyReportSheet = lazy(() =>
+  import('@/features/reports/WeeklyReportSheet').then((m) => ({ default: m.WeeklyReportSheet })),
+);
+const SaveLoadSheet = lazy(() =>
+  import('@/features/saves/SaveLoadSheet').then((m) => ({ default: m.SaveLoadSheet })),
+);
+const SettingsSheet = lazy(() =>
+  import('@/features/settings/SettingsSheet').then((m) => ({ default: m.SettingsSheet })),
+);
 
 interface MapShellPageProps {
   onNavigateStyleGuide: () => void;
@@ -59,6 +79,7 @@ export function MapShellPage({
   onNavigateHome,
 }: MapShellPageProps) {
   const [world, setWorld] = useState<WorldDataset | null>(null);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
   const uiHidden = useMapStore((s) => s.uiHidden);
   const interfaceLayers = useMapStore((s) => s.interfaceLayers);
@@ -146,7 +167,10 @@ export function MapShellPage({
       const mState = useMapStore.getState();
       const gState = useGameStore.getState();
 
-      if (e.key === '/' && !e.metaKey && !e.ctrlKey) {
+      if (e.key === '?' && !e.metaKey && !e.ctrlKey) {
+        e.preventDefault();
+        setShortcutsOpen((v) => !v);
+      } else if (e.key === '/' && !e.metaKey && !e.ctrlKey) {
         e.preventDefault();
         mState.setCommandPaletteOpen(true);
       } else if ((e.key === 'h' || e.key === 'H') && !e.metaKey && !e.ctrlKey) {
@@ -155,6 +179,12 @@ export function MapShellPage({
       } else if ((e.key === 'o' || e.key === 'O') && !e.metaKey && !e.ctrlKey) {
         e.preventDefault();
         mState.setOverviewOpen(!mState.overviewOpen);
+      } else if ((e.key === 'm' || e.key === 'M') && !e.metaKey && !e.ctrlKey) {
+        e.preventDefault();
+        gState.setMarketOpen(!gState.marketOpen);
+      } else if ((e.key === 'f' || e.key === 'F') && !e.metaKey && !e.ctrlKey) {
+        e.preventDefault();
+        gState.setFinanceOpen(!gState.financeOpen);
       } else if ((e.key === 'n' || e.key === 'N') && !e.metaKey && !e.ctrlKey) {
         e.preventDefault();
         void gState.advanceWeek();
@@ -190,6 +220,7 @@ export function MapShellPage({
           }
         }
       } else if (e.key === 'Escape') {
+        setShortcutsOpen(false);
         // Close innermost surface first (Section 5.8)
         if (mState.commandPaletteOpen) {
           mState.setCommandPaletteOpen(false);
@@ -337,18 +368,72 @@ export function MapShellPage({
         )}
       </div>
 
-      {/* Modal Overlays */}
+      {/* Modal Overlays (code-split via React.lazy) */}
       <CommandPalette world={world} onNavigateStyleGuide={onNavigateStyleGuide} />
-      <MarketSheet world={world} />
-      <OperationsSheet world={world} />
-      <FinanceSheet world={world} />
-      <MarketingSheet />
-      <NewGameSheet world={world} />
-      <WeeklyReportSheet />
-      <SaveLoadSheet />
-      <SettingsSheet />
-      <OverviewSheet />
-      <HandbookSheet />
+      <Suspense fallback={null}>
+        <MarketSheet world={world} />
+        <OperationsSheet world={world} />
+        <FinanceSheet world={world} />
+        <MarketingSheet />
+        <NewGameSheet world={world} />
+        <WeeklyReportSheet />
+        <SaveLoadSheet />
+        <SettingsSheet />
+        <OverviewSheet />
+        <HandbookSheet />
+      </Suspense>
+      {/* Keyboard Shortcuts Cheatsheet Overlay (? key) */}
+      {shortcutsOpen && (
+        <div
+          role="dialog"
+          aria-label="Keyboard shortcuts cheatsheet"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 90,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            background: 'rgba(0,0,0,0.38)',
+            padding: 16,
+          }}
+        >
+          <Glass
+            elevation="popover"
+            radius="card"
+            style={{ width: '100%', maxWidth: 440, padding: 18 }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <span className="t-title-2">Keyboard Shortcuts</span>
+              <Button size="sm" roleVariant="plain" iconOnly aria-label="Close shortcuts" onClick={() => setShortcutsOpen(false)}>
+                <X size={14} aria-hidden="true" />
+              </Button>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              {[
+                ['N', 'Advance Next Week'],
+                ['O', 'Executive Overview'],
+                ['M', 'Aircraft Market'],
+                ['F', 'Finance & Hedging'],
+                ['⌘K / /', 'Search Airports'],
+                ['1 - 6', 'Switch Map Lenses'],
+                ['Space', 'Center Home Hub'],
+                ['R', 'Reset Globe View'],
+                ['H', 'Hide / Show UI'],
+                ['? / Esc', 'Toggle / Close'],
+              ].map(([k, desc]) => (
+                <div key={k} className="rp-row" style={{ padding: '4px 0' }}>
+                  <span className="t-mono" style={{ fontWeight: 700, color: 'var(--tint-text)' }}>
+                    {k}
+                  </span>
+                  <span className="t-caption">{desc}</span>
+                </div>
+              ))}
+            </div>
+          </Glass>
+        </div>
+      )}
+
       <EraCompleteModal />
       <BankruptcyModal />
     </main>

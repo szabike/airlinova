@@ -25,7 +25,7 @@ interface CompetitionInspectorProps {
 const TAB_OPTIONS: { value: CompetitionTab; label: string }[] = [
   { value: 'rivals', label: 'Rivals' },
   { value: 'alliances', label: 'Alliances' },
-  { value: 'liquidation', label: 'Liquidation' },
+  { value: 'liquidation', label: 'Auctions & Liq.' },
 ];
 
 const PERSONALITY_LABELS: Record<string, string> = {
@@ -621,11 +621,68 @@ export function CompetitionInspector({ world }: CompetitionInspectorProps) {
         )}
 
         {tab === 'liquidation' && (
-          <div className="solid-card" style={{ padding: 12 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
-              <Gavel size={15} strokeWidth={1.75} aria-hidden="true" />
-              <span className="t-headline">Bankruptcy Liquidation Sales</span>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {/* Congested Mega-Hub Slot Auctions */}
+            <div className="solid-card" style={{ padding: 12 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+                <MapPin size={15} strokeWidth={1.75} aria-hidden="true" />
+                <span className="t-headline">Congested Hub Slot Auctions</span>
+              </div>
+              {(game.slotAuctions ?? []).length === 0 ? (
+                <p className="t-caption">
+                  Next scarce mega-hub slot auction refreshes every 8 weeks.
+                </p>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {(game.slotAuctions ?? []).map((auc) => (
+                    <div
+                      key={auc.id}
+                      style={{
+                        padding: 10,
+                        borderRadius: 'var(--radius-control)',
+                        border: '0.5px solid var(--separator)',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: 8,
+                      }}
+                    >
+                      <div>
+                        <div className="t-callout" style={{ fontWeight: 600 }}>
+                          {auc.iata} · {auc.city}
+                        </div>
+                        <div className="t-micro">
+                          +1 Gate ({auc.slotsCount} slots/wk) · Min{' '}
+                          {formatMoneyCompact(auc.minBidUsd)}
+                        </div>
+                      </div>
+                      <Button
+                        size="sm"
+                        roleVariant="primary"
+                        disabled={!game.sandbox && player.cash < auc.minBidUsd}
+                        onClick={async () => {
+                          const res = await applyOrder({
+                            type: 'BID_SLOT_AUCTION',
+                            auctionId: auc.id,
+                            bidUsd: auc.minBidUsd,
+                          });
+                          if (res.ok) showToast(`Won slot auction at ${auc.iata}!`);
+                          else if (res.error) showToast(res.error);
+                        }}
+                      >
+                        Win Slot
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
+
+            <div className="solid-card" style={{ padding: 12 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+                <Gavel size={15} strokeWidth={1.75} aria-hidden="true" />
+                <span className="t-headline">Bankruptcy Liquidation Sales</span>
+              </div>
             {game.liquidationOffers.length === 0 ? (
               <p className="t-caption">
                 No airlines are currently liquidating. When an AI competitor fails a second time,
@@ -692,6 +749,7 @@ export function CompetitionInspector({ world }: CompetitionInspectorProps) {
                 })}
               </div>
             )}
+            </div>
           </div>
         )}
       </div>

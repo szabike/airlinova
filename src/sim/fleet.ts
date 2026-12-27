@@ -181,7 +181,7 @@ export function computeCrewRequirements(
   let cabin = 0;
   let ground = 0;
   for (const ac of airline.fleet) {
-    if (ac.status === 'delivery') continue;
+    if (ac.status === 'delivery' || ac.isWetLease) continue;
     const t = world.aircraftById.get(ac.typeId);
     if (!t) continue;
     const req = FLEET.crewRequiredByClass[t.class];

@@ -48,14 +48,44 @@ export async function persistGameState(slotId: string, state: GameState): Promis
   await saveDb.saves.put(record);
 }
 
+export function migrateGameState(raw: GameState): GameState {
+  const migrated: GameState = {
+    ...raw,
+    schema: SAVE_SCHEMA_VERSION,
+    ruleset: raw.ruleset || RULESET_VERSION,
+    availableCargoContracts: raw.availableCargoContracts ?? [],
+    slotAuctions: raw.slotAuctions ?? [],
+    availableCorpContracts: raw.availableCorpContracts ?? [],
+    eraMilestonesShown: raw.eraMilestonesShown ?? [],
+    airlines: raw.airlines.map((al) => ({
+      ...al,
+      mroHangars: al.mroHangars ?? {},
+      retiredFleet: al.retiredFleet ?? [],
+      cargoContracts: al.cargoContracts ?? [],
+      corporateContracts: al.corporateContracts ?? [],
+      ffp: al.ffp ?? { active: false, name: `${al.name} Miles`, members: 0, lounges: {} },
+      serviceProfile: al.serviceProfile ?? {
+        wifiTier: 'paid',
+        ifeTier: 'byod',
+        baggageFeeUsd: 0,
+        seatPitchInches: 31,
+      },
+      fleet: al.fleet.map((ac) => ({
+        ...ac,
+        deliveredWeek: ac.deliveredWeek ?? 1,
+        lifetimePax: ac.lifetimePax ?? 0,
+        lifetimeCargoKg: ac.lifetimeCargoKg ?? 0,
+        lifetimeRevenueUsd: ac.lifetimeRevenueUsd ?? 0,
+      })),
+    })),
+  };
+  return migrated;
+}
+
 export async function loadGameState(slotId: string): Promise<GameState | null> {
   const rec = await saveDb.saves.get(slotId);
   if (!rec) return null;
-  if (rec.schema !== SAVE_SCHEMA_VERSION) {
-    // Future schema migrations hook in here cleanly
-    return rec.state;
-  }
-  return rec.state;
+  return migrateGameState(rec.state);
 }
 
 export async function listSaveSlots(): Promise<SaveSlotSummary[]> {
@@ -99,5 +129,5 @@ export function parseImportedSave(jsonText: string): GameState {
   ) {
     throw new Error('Invalid Airlinova save file.');
   }
-  return parsed.state;
+  return migrateGameState(parsed.state);
 }

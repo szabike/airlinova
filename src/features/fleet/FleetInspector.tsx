@@ -1,5 +1,6 @@
 import { FLEET } from '@/data/balance';
 import type { WorldDataset } from '@/data/worldLoader';
+import { computeP2FConversionCost, getP2FTargetType } from '@/sim/deepEcon';
 import {
   buildCabinPreset,
   computeAircraftResaleValue,
@@ -14,6 +15,7 @@ import {
   isCCheckDue,
   isDCheckDue,
 } from '@/sim/fleet';
+import { buildAircraftWeeklyTimetable } from '@/sim/network';
 import type { Aircraft, CabinConfig } from '@/sim/types';
 import { useGameStore } from '@/state/gameStore';
 import { useMapStore } from '@/state/mapStore';
@@ -27,12 +29,13 @@ interface FleetInspectorProps {
   world: WorldDataset | null;
 }
 
-type FleetTab = 'list' | 'type' | 'summary';
+type FleetTab = 'list' | 'type' | 'summary' | 'museum';
 
 const FLEET_TABS = [
   { value: 'list' as const, label: 'List' },
   { value: 'type' as const, label: 'By Type' },
   { value: 'summary' as const, label: 'Summary' },
+  { value: 'museum' as const, label: 'Museum' },
 ];
 
 export function FleetInspector({ world }: FleetInspectorProps) {
@@ -286,6 +289,79 @@ export function FleetInspector({ world }: FleetInspectorProps) {
                         </div>
                       )}
 
+                      {/* Visual 7-Day Aircraft Timetable (Mon-Sun Gantt) */}
+                      {ac.status === 'active' && player && (
+                        <div className="rp-card" style={{ padding: 10 }}>
+                          <div className="rp-row" style={{ marginBottom: 6 }}>
+                            <span className="t-callout">7-Day Timetable (Mon-Sun)</span>
+                            <span className="t-micro t-num">
+                              {ac.routeIds.length} route{ac.routeIds.length === 1 ? '' : 's'}
+                            </span>
+                          </div>
+                          {(() => {
+                            const blocks = buildAircraftWeeklyTimetable(ac, player.routes);
+                            const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+                            return (
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                                {days.map((dayLbl, dIdx) => {
+                                  const dayBlocks = blocks.filter((b) => b.day === dIdx);
+                                  return (
+                                    <div
+                                      key={dayLbl}
+                                      style={{
+                                        display: 'grid',
+                                        gridTemplateColumns: '28px 1fr',
+                                        alignItems: 'center',
+                                        gap: 6,
+                                      }}
+                                    >
+                                      <span className="t-micro t-num" style={{ color: 'var(--label-3)' }}>
+                                        {dayLbl}
+                                      </span>
+                                      <div
+                                        style={{
+                                          position: 'relative',
+                                          height: 14,
+                                          borderRadius: 4,
+                                          background: 'var(--fill-2)',
+                                          overflow: 'hidden',
+                                        }}
+                                      >
+                                        {dayBlocks.map((blk, bi) => (
+                                          <div
+                                            key={`${blk.routeId}-${bi}`}
+                                            title={`${blk.label} (${Math.floor(blk.startHour)}:00, ${blk.durationHours.toFixed(1)}h)`}
+                                            style={{
+                                              position: 'absolute',
+                                              left: `${(blk.startHour / 24) * 100}%`,
+                                              width: `${Math.max(6, (blk.durationHours / 24) * 100)}%`,
+                                              top: 1,
+                                              bottom: 1,
+                                              borderRadius: 3,
+                                              background: blk.curfewConflict
+                                                ? 'var(--warn)'
+                                                : 'var(--tint)',
+                                              fontSize: 9,
+                                              color: '#fff',
+                                              padding: '0 3px',
+                                              overflow: 'hidden',
+                                              whiteSpace: 'nowrap',
+                                              lineHeight: '12px',
+                                            }}
+                                          >
+                                            {blk.label}
+                                          </div>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            );
+                          })()}
+                        </div>
+                      )}
+
                       {/* Fully Scheduled Lock + Cabin Configuration Editor */}
                       {ac.status !== 'delivery' && ac.status !== 'maintenance' && (
                         <div className="rp-row" style={{ alignItems: 'center' }}>
@@ -503,21 +579,60 @@ export function FleetInspector({ world }: FleetInspectorProps) {
                       )}
 
                       {ac.ownership === 'owned' && (
-                        <Button
-                          size="sm"
-                          roleVariant="destructive"
-                          disabled={ac.routeIds.length > 0}
-                          onClick={() =>
-                            void handleAction(
-                              { type: 'SELL_AIRCRAFT', aircraftId: ac.id },
-                              `Sold ${ac.reg} for ${formatMoneyCompact(computeAircraftResaleValue(ac, acType))}.`,
-                            )
-                          }
-                        >
-                          Sell aircraft (
-                          {formatMoneyCompact(computeAircraftResaleValue(ac, acType))})
-                        </Button>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                          {world &&
+                            (() => {
+                              const p2fTarget = getP2FTargetType(ac, {
+                                airportsByIata: world.airportsByIata,
+                                metrosById: world.metrosById,
+                                aircraftById,
+                                aircraftList: world.aircraft,
+                              });
+                              if (!p2fTarget) return null;
+                              const p2fCost = computeP2FConversionCost(ac, acType);
+                              return (
+                                <Button
+                                  size="sm"
+                                  roleVariant="normal"
+                                  disabled={ac.routeIds.length > 0 || ac.status === 'maintenance'}
+                                  onClick={() =>
+                                    void handleAction(
+                                      { type: 'CONVERT_P2F', aircraftId: ac.id },
+                                      `Started P2F conversion of ${ac.reg} to ${p2fTarget.model} (4 wks).`,
+                                    )
+                                  }
+                                >
+                                  Convert P2F → {p2fTarget.model} ({formatMoneyCompact(p2fCost)})
+                                </Button>
+                              );
+                            })()}
+                          <Button
+                            size="sm"
+                            roleVariant="destructive"
+                            disabled={ac.routeIds.length > 0}
+                            onClick={() =>
+                              void handleAction(
+                                { type: 'SELL_AIRCRAFT', aircraftId: ac.id },
+                                `Sold ${ac.reg} for ${formatMoneyCompact(computeAircraftResaleValue(ac, acType))}.`,
+                              )
+                            }
+                          >
+                            Sell aircraft (
+                            {formatMoneyCompact(computeAircraftResaleValue(ac, acType))})
+                          </Button>
+                        </div>
                       )}
+
+                      {/* Airframe Career Logbook snippet */}
+                      <div className="rp-row" style={{ opacity: 0.85 }}>
+                        <span className="t-micro">
+                          Career{ac.isWetLease ? ' (ACMI Wet-Lease)' : ''}
+                        </span>
+                        <span className="t-micro t-num">
+                          {formatInt(ac.lifetimePax ?? 0)} pax ·{' '}
+                          {formatMoneyCompact(ac.lifetimeRevenueUsd ?? 0)} rev
+                        </span>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -582,6 +697,44 @@ export function FleetInspector({ world }: FleetInspectorProps) {
                   : 'Select aircraft in List'}
               </span>
             </div>
+          </div>
+        )}
+
+        {/* Tab 4: Retired Fleet Museum & Lifetime Logbook */}
+        {tab === 'museum' && (
+          <div className="flt-stack">
+            {(player?.retiredFleet?.length ?? 0) === 0 ? (
+              <div className="rp-card">
+                <div className="t-callout">Airline Fleet Museum</div>
+                <p className="t-caption" style={{ margin: '4px 0 0' }}>
+                  Sold or P2F-converted aircraft are preserved here with their full lifetime flight
+                  hours, passengers carried, and cumulative revenue.
+                </p>
+              </div>
+            ) : (
+              (player?.retiredFleet ?? []).map((rec) => (
+                <div key={`${rec.id}-${rec.retiredWeek}`} className="rp-card">
+                  <div className="rp-row">
+                    <span className="t-callout" style={{ fontWeight: 600 }}>
+                      {rec.model} <span className="t-mono">({rec.reg})</span>
+                    </span>
+                    <span className="t-micro">
+                      {rec.disposition === 'converted_p2f' ? 'P2F Converted' : 'Sold'} · Wk{' '}
+                      {rec.retiredWeek}
+                    </span>
+                  </div>
+                  <div className="rp-row">
+                    <span className="t-micro">
+                      {rec.ageYears}y · {formatInt(rec.blockHours)} BH
+                    </span>
+                    <span className="t-micro t-num">
+                      {formatInt(rec.lifetimePax)} pax ·{' '}
+                      {formatMoneyCompact(rec.lifetimeRevenueUsd)} rev
+                    </span>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         )}
       </div>

@@ -48,6 +48,14 @@ import {
   getEfficiencyFuelMultiplier,
 } from './finance';
 import {
+  computeP2FConversionCost,
+  getP2FTargetType,
+  refreshCargoContracts,
+  refreshCorporateContracts,
+  refreshSlotAuctions,
+} from './deepEcon';
+import { HISTORICAL_MILESTONES, getHistoricalMacroMultipliers } from './era';
+import {
   computeAircraftResaleValue,
   computeBulkDiscount,
   computeCabinFloorUsed,
@@ -63,6 +71,7 @@ import {
   isCCheckDue,
   isDCheckDue,
 } from './fleet';
+import { computeHubTransferFlows } from './network';
 import { nextFloat, nextNormal, normalizeSeed } from './rng';
 import type {
   Aircraft,
@@ -98,6 +107,8 @@ function makeAircraftInstance(params: {
   deliveryWeeksLeft: number;
   installments?: PurchaseInstallment[];
   cabinConfig?: CabinConfig;
+  isWetLease?: boolean;
+  deliveredWeek?: number;
 }): Aircraft {
   const candidate = params.cabinConfig;
   const cfg =
@@ -136,6 +147,11 @@ function makeAircraftInstance(params: {
     hoursSinceDCheck: params.blockHours % FLEET.dCheckBlockHours,
     weeksSinceDCheck: params.ageWeeks % FLEET.dCheckWeeksInterval,
     maintenanceWeeksLeft: 0,
+    isWetLease: params.isWetLease,
+    deliveredWeek: params.deliveredWeek ?? 1,
+    lifetimePax: 0,
+    lifetimeCargoKg: 0,
+    lifetimeRevenueUsd: 0,
     routeIds: [],
   };
 }
@@ -224,6 +240,18 @@ export function createInitialGameState(config: NewGameConfig, world: SimWorldLoo
     fuelHedges: [],
     efficiencyPrograms: [],
     brandSpendPct: 0.02,
+    liveryDesign: config.liveryDesign,
+    mroHangars: {},
+    retiredFleet: [],
+    ffp: { active: false, name: `${config.airlineName.trim() || 'Airlinova'} Miles`, members: 0, lounges: {} },
+    serviceProfile: {
+      wifiTier: 'paid',
+      ifeTier: 'byod',
+      baggageFeeUsd: 0,
+      seatPitchInches: 31,
+    },
+    corporateContracts: [],
+    cargoContracts: [],
   };
   player.otpBreakdown = computeOtpBreakdown(player, world);
   player.otp = player.otpBreakdown.total;
@@ -240,7 +268,7 @@ export function createInitialGameState(config: NewGameConfig, world: SimWorldLoo
   const rivalCount = config.rivalsCount ?? COMPETITION.defaultRivalCount;
   const rivalGen = generateRivals(usedGen.rngState, rivalCount, home.iata, world);
 
-  return {
+  const initState: GameState = {
     id: `save-${seed}`,
     seed,
     ruleset: RULESET_VERSION,
@@ -249,6 +277,7 @@ export function createInitialGameState(config: NewGameConfig, world: SimWorldLoo
     startYear,
     endYear,
     eraCompleted: false,
+    scenarioId: config.scenarioId ?? 'freeplay',
     difficulty: config.difficulty,
     sandbox: config.sandbox,
     week: 1,
@@ -258,6 +287,10 @@ export function createInitialGameState(config: NewGameConfig, world: SimWorldLoo
     liquidationOffers: [],
     rivalDecisions: [],
     disruptions: [],
+    availableCargoContracts: [],
+    slotAuctions: [],
+    availableCorpContracts: [],
+    eraMilestonesShown: [],
     board: createInitialBoardState(),
     fuel: {
       index: 1.0,
@@ -294,6 +327,14 @@ export function createInitialGameState(config: NewGameConfig, world: SimWorldLoo
       },
     ],
   };
+
+  const cargoInit = refreshCargoContracts(initState, world);
+  initState.availableCargoContracts = cargoInit.contracts;
+  const slotInit = refreshSlotAuctions(initState, world);
+  initState.slotAuctions = slotInit.auctions;
+  initState.availableCorpContracts = refreshCorporateContracts(initState);
+
+  return initState;
 }
 
 function advanceFuel(
@@ -740,6 +781,53 @@ export function applyPlayerOrder(
       return qty === 1 ? customRegClean : `${customRegClean}-${String(index + 1).padStart(2, '0')}`;
     };
 
+    if (order.mode === 'wetlease') {
+      const leaseWeek = Math.round(
+        acType.leaseWeekUsd * FLEET.wetLeaseRateMultiplier * state.economy.leaseRateMultiplier,
+      );
+      const depositPer = leaseWeek * FLEET.wetLeaseDepositWeeks;
+      const totalUpfront = depositPer * qty;
+      if (!state.sandbox && player.cash < totalUpfront) {
+        return {
+          state: prevState,
+          error: `Need $${totalUpfront.toLocaleString('en-US')} for 4-week ACMI wet-lease deposits.`,
+        };
+      }
+      if (!state.sandbox) player.cash -= totalUpfront;
+
+      for (let i = 0; i < qty; i++) {
+        const id = nextAircraftId(player.fleet);
+        player.fleet.push(
+          makeAircraftInstance({
+            id,
+            acType,
+            reg: formatReg(i),
+            ownership: 'leased',
+            ageWeeks: 26,
+            blockHours: 900,
+            status: 'idle',
+            leaseWeekUsd: leaseWeek,
+            leaseDepositUsd: depositPer,
+            leaseRemainingWeeks: FLEET.wetLeaseMinWeeks,
+            deliveryWeeksLeft: 0,
+            cabinConfig: order.cabinConfig,
+            isWetLease: true,
+            deliveredWeek: state.week,
+          }),
+        );
+      }
+
+      const event: SimEvent = {
+        id: `evt-wetlease-${state.week}-${player.fleet.length}`,
+        week: state.week,
+        severity: 'info',
+        title: `Wet-leased ${qty}× ${acType.model} (ACMI)`,
+        detail: `Instant delivery with crew included · Deposit $${totalUpfront.toLocaleString('en-US')} paid · 26-wk minimum.`,
+      };
+      state.recentEvents = [event, ...state.recentEvents].slice(0, 30);
+      return { state, event };
+    }
+
     if (order.mode === 'lease') {
       const leaseWeek = Math.round(acType.leaseWeekUsd * state.economy.leaseRateMultiplier);
       const depositPer = leaseWeek * FLEET.leaseDepositWeeks;
@@ -950,6 +1038,23 @@ export function applyPlayerOrder(
     if (!acType) return { state: prevState, error: 'Unknown aircraft type.' };
     const proceeds = computeAircraftResaleValue(ac, acType);
     if (!state.sandbox) player.cash += proceeds;
+    player.retiredFleet = [
+      {
+        id: ac.id,
+        typeId: ac.typeId,
+        model: `${acType.manufacturer} ${acType.model}`,
+        reg: ac.reg,
+        deliveredWeek: ac.deliveredWeek ?? 1,
+        retiredWeek: state.week,
+        ageYears: Number((ac.ageWeeks / 52).toFixed(1)),
+        blockHours: ac.blockHours,
+        lifetimePax: ac.lifetimePax ?? 0,
+        lifetimeCargoKg: ac.lifetimeCargoKg ?? 0,
+        lifetimeRevenueUsd: ac.lifetimeRevenueUsd ?? 0,
+        disposition: 'sold' as const,
+      },
+      ...(player.retiredFleet ?? []),
+    ].slice(0, 100);
     player.fleet.splice(idx, 1);
     const event: SimEvent = {
       id: `evt-sell-${ac.id}`,
@@ -971,10 +1076,12 @@ export function applyPlayerOrder(
     const acType = world.aircraftById.get(ac.typeId);
     if (!acType) return { state: prevState, error: 'Unknown aircraft type.' };
 
-    const cost =
+    const hasMro = Object.values(player.mroHangars ?? {}).some(Boolean);
+    const baseCost =
       order.checkType === 'C'
         ? FLEET.cCheckCostByClassUsd[acType.class]
         : FLEET.dCheckCostByClassUsd[acType.class];
+    const cost = hasMro ? Math.round(baseCost * (1 - FLEET.mroHangarCheckDiscount)) : baseCost;
     const duration =
       order.checkType === 'C' ? FLEET.cCheckDurationWeeks : FLEET.dCheckDurationWeeks;
 
@@ -1488,6 +1595,275 @@ export function applyPlayerOrder(
     return { state };
   }
 
+  if (order.type === 'SET_ROUTE_SCHEDULE') {
+    const r = player.routes.find((rt) => rt.id === order.routeId);
+    if (!r) return { state: prevState, error: 'Route not found.' };
+    r.waveBank = order.waveBank;
+    r.departureHour = Math.max(0, Math.min(23, Math.round(order.departureHour)));
+    return { state };
+  }
+
+  if (order.type === 'SET_CABIN_FARES') {
+    const r = player.routes.find((rt) => rt.id === order.routeId);
+    if (!r) return { state: prevState, error: 'Route not found.' };
+    r.cabinFares = order.cabinFares ? { ...order.cabinFares } : undefined;
+    return { state };
+  }
+
+  if (order.type === 'CONVERT_P2F') {
+    const ac = player.fleet.find((f) => f.id === order.aircraftId);
+    if (!ac) return { state: prevState, error: 'Aircraft not found.' };
+    if (ac.ownership !== 'owned') {
+      return { state: prevState, error: 'Only owned aircraft can undergo P2F freighter conversion.' };
+    }
+    if (ac.routeIds.length > 0) {
+      return { state: prevState, error: 'Unassign active routes before starting P2F conversion.' };
+    }
+    const curType = world.aircraftById.get(ac.typeId);
+    const targetType = getP2FTargetType(ac, world);
+    if (!curType || !targetType) {
+      return { state: prevState, error: 'This aircraft type has no certified P2F conversion program.' };
+    }
+    const cost = computeP2FConversionCost(ac, curType);
+    if (!state.sandbox && player.cash < cost) {
+      return { state: prevState, error: `Need $${cost.toLocaleString('en-US')} for P2F conversion.` };
+    }
+    if (!state.sandbox) player.cash -= cost;
+    player.retiredFleet = [
+      {
+        id: `${ac.id}-pax`,
+        typeId: ac.typeId,
+        model: `${curType.manufacturer} ${curType.model}`,
+        reg: ac.reg,
+        deliveredWeek: ac.deliveredWeek ?? 1,
+        retiredWeek: state.week,
+        ageYears: Number((ac.ageWeeks / 52).toFixed(1)),
+        blockHours: ac.blockHours,
+        lifetimePax: ac.lifetimePax ?? 0,
+        lifetimeCargoKg: ac.lifetimeCargoKg ?? 0,
+        lifetimeRevenueUsd: ac.lifetimeRevenueUsd ?? 0,
+        disposition: 'converted_p2f' as const,
+      },
+      ...(player.retiredFleet ?? []),
+    ].slice(0, 100);
+    ac.typeId = targetType.id;
+    ac.seatsEconomy = 0;
+    ac.cabinConfig = { economy: 0, premium: 0, business: 0, first: 0 };
+    ac.convertedToFreighter = true;
+    ac.status = 'maintenance';
+    ac.maintenanceType = 'C';
+    ac.maintenanceWeeksLeft = FLEET.p2fConversionDurationWeeks;
+    const event: SimEvent = {
+      id: `evt-p2f-${ac.id}-${state.week}`,
+      week: state.week,
+      severity: 'info',
+      title: `P2F Freighter Conversion: ${ac.reg}`,
+      detail: `Converted ${curType.model} into ${targetType.model} for $${cost.toLocaleString('en-US')} (${FLEET.p2fConversionDurationWeeks} wks in MRO).`,
+    };
+    state.recentEvents = [event, ...state.recentEvents].slice(0, 30);
+    return { state, event };
+  }
+
+  if (order.type === 'BUILD_MRO_HANGAR') {
+    const ap = world.airportsByIata.get(order.iata);
+    if (!ap) return { state: prevState, error: 'Airport not found.' };
+    if ((player.gates[ap.iata] ?? 0) <= 0) {
+      return { state: prevState, error: 'Lease at least 1 gate at this airport first.' };
+    }
+    if (player.mroHangars?.[ap.iata]) {
+      return { state: prevState, error: 'MRO hangar already built at this airport.' };
+    }
+    const cost = FLEET.mroHangarBuildCostByTierUsd[ap.tier];
+    if (!state.sandbox && player.cash < cost) {
+      return { state: prevState, error: `Need $${cost.toLocaleString('en-US')} to build MRO hangar.` };
+    }
+    if (!state.sandbox) player.cash -= cost;
+    player.mroHangars = { ...(player.mroHangars ?? {}), [ap.iata]: true };
+    const event: SimEvent = {
+      id: `evt-mro-${ap.iata}-${state.week}`,
+      week: state.week,
+      severity: 'info',
+      title: `MRO Hangar opened at ${ap.iata}`,
+      detail: 'Cuts fleet C/D-check fees by 30% and weekly maintenance by 18%.',
+      airportId: ap.iata,
+    };
+    state.recentEvents = [event, ...state.recentEvents].slice(0, 30);
+    return { state, event };
+  }
+
+  if (order.type === 'ACCEPT_CARGO_CONTRACT') {
+    const list = state.availableCargoContracts ?? [];
+    const idx = list.findIndex((c) => c.id === order.contractId);
+    if (idx === -1) return { state: prevState, error: 'Cargo tender no longer available.' };
+    const [contract] = list.splice(idx, 1);
+    if (!contract) return { state: prevState, error: 'Cargo tender not found.' };
+    contract.accepted = true;
+    player.cargoContracts = [...(player.cargoContracts ?? []), contract];
+    const event: SimEvent = {
+      id: `evt-cargo-acc-${contract.id}`,
+      week: state.week,
+      severity: 'info',
+      title: `Signed cargo tender: ${contract.shipper}`,
+      detail: `Earn +$${contract.weeklyBonusUsd.toLocaleString('en-US')}/wk flying freighters on ${contract.origin} ↔ ${contract.destination} (${contract.weeksLeft} wks).`,
+    };
+    state.recentEvents = [event, ...state.recentEvents].slice(0, 30);
+    return { state, event };
+  }
+
+  if (order.type === 'BID_SLOT_AUCTION') {
+    const list = state.slotAuctions ?? [];
+    const idx = list.findIndex((a) => a.id === order.auctionId);
+    if (idx === -1) return { state: prevState, error: 'Slot auction has closed.' };
+    const auction = list[idx];
+    if (!auction) return { state: prevState, error: 'Auction not found.' };
+    const bid = Math.max(auction.minBidUsd, Math.round(order.bidUsd));
+    if (!state.sandbox && player.cash < bid) {
+      return { state: prevState, error: `Need $${bid.toLocaleString('en-US')} for slot auction bid.` };
+    }
+    if (!state.sandbox) player.cash -= bid;
+    player.gates[auction.iata] = (player.gates[auction.iata] ?? 0) + 1;
+    list.splice(idx, 1);
+    const event: SimEvent = {
+      id: `evt-slot-win-${auction.iata}-${state.week}`,
+      week: state.week,
+      severity: 'info',
+      title: `Won slot auction at ${auction.iata}`,
+      detail: `Acquired +1 scarce gate (+50 slots/wk) in ${auction.city} for $${bid.toLocaleString('en-US')}.`,
+      airportId: auction.iata,
+    };
+    state.recentEvents = [event, ...state.recentEvents].slice(0, 30);
+    return { state, event };
+  }
+
+  if (order.type === 'ACQUIRE_RIVAL_GATES') {
+    const rival = state.airlines.find((a) => a.id === order.rivalAirlineId && !a.isPlayer);
+    const ap = world.airportsByIata.get(order.iata);
+    if (!rival || !ap) return { state: prevState, error: 'Rival or airport not found.' };
+    const rivalGates = rival.gates[ap.iata] ?? 0;
+    const buyQty = Math.min(Math.max(1, order.count), rivalGates);
+    if (buyQty <= 0) return { state: prevState, error: `${rival.name} has no gates to sell at ${ap.iata}.` };
+    const cost = Math.round(ap.fees.gateRentWeekUsd * 22 * buyQty);
+    if (!state.sandbox && player.cash < cost) {
+      return { state: prevState, error: `Need $${cost.toLocaleString('en-US')} to acquire rival gate.` };
+    }
+    if (!state.sandbox) player.cash -= cost;
+    rival.cash += cost;
+    rival.gates[ap.iata] = Math.max(0, rivalGates - buyQty);
+    player.gates[ap.iata] = (player.gates[ap.iata] ?? 0) + buyQty;
+    const event: SimEvent = {
+      id: `evt-rival-gate-${ap.iata}-${state.week}`,
+      week: state.week,
+      severity: 'info',
+      title: `Acquired ${buyQty} gate from ${rival.name} at ${ap.iata}`,
+      detail: `Paid $${cost.toLocaleString('en-US')} for immediate slot transfer (+${buyQty * 50} slots/wk).`,
+      airportId: ap.iata,
+    };
+    state.recentEvents = [event, ...state.recentEvents].slice(0, 30);
+    return { state, event };
+  }
+
+  if (order.type === 'TOGGLE_FFP') {
+    const cur = player.ffp ?? {
+      active: false,
+      name: `${player.name} Miles`,
+      members: 0,
+      lounges: {},
+    };
+    if (!cur.active) {
+      const setupCost = 1_200_000;
+      if (!state.sandbox && player.cash < setupCost) {
+        return { state: prevState, error: 'Need $1,200,000 to launch Frequent Flyer Program.' };
+      }
+      if (!state.sandbox) player.cash -= setupCost;
+      player.ffp = {
+        ...cur,
+        active: true,
+        name: order.name?.trim() || cur.name || `${player.name} Miles`,
+        members: Math.max(cur.members, 2_500),
+      };
+      const event: SimEvent = {
+        id: `evt-ffp-${state.week}`,
+        week: state.week,
+        severity: 'info',
+        title: `Launched ${player.ffp.name}`,
+        detail: 'Frequent flyer loyalty program now grows with every passenger flown (+6% repeat demand).',
+      };
+      state.recentEvents = [event, ...state.recentEvents].slice(0, 30);
+      return { state, event };
+    }
+    player.ffp = { ...cur, name: order.name?.trim() || cur.name };
+    return { state };
+  }
+
+  if (order.type === 'BUILD_LOUNGE') {
+    const ap = world.airportsByIata.get(order.iata);
+    if (!ap) return { state: prevState, error: 'Airport not found.' };
+    if ((player.gates[ap.iata] ?? 0) <= 0) {
+      return { state: prevState, error: 'Lease a gate at this airport before opening a lounge.' };
+    }
+    const ffp = player.ffp ?? {
+      active: true,
+      name: `${player.name} Miles`,
+      members: 1_000,
+      lounges: {},
+    };
+    if (ffp.lounges[ap.iata]) {
+      return { state: prevState, error: 'Lounge already open at this airport.' };
+    }
+    const cost = ap.tier === 'mega' ? 4_500_000 : ap.tier === 'major' ? 2_800_000 : 1_400_000;
+    if (!state.sandbox && player.cash < cost) {
+      return { state: prevState, error: `Need $${cost.toLocaleString('en-US')} to open flagship lounge.` };
+    }
+    if (!state.sandbox) player.cash -= cost;
+    player.ffp = { ...ffp, active: true, lounges: { ...ffp.lounges, [ap.iata]: true } };
+    const event: SimEvent = {
+      id: `evt-lounge-${ap.iata}-${state.week}`,
+      week: state.week,
+      severity: 'info',
+      title: `Flagship Lounge opened at ${ap.iata}`,
+      detail: 'Boosts Business & First Class capture and reputation on all flights touching this airport.',
+      airportId: ap.iata,
+    };
+    state.recentEvents = [event, ...state.recentEvents].slice(0, 30);
+    return { state, event };
+  }
+
+  if (order.type === 'SET_SERVICE_PROFILE') {
+    player.serviceProfile = {
+      wifiTier: order.profile.wifiTier,
+      ifeTier: order.profile.ifeTier,
+      baggageFeeUsd: Math.max(0, Math.min(60, Math.round(order.profile.baggageFeeUsd))),
+      seatPitchInches: order.profile.seatPitchInches,
+    };
+    return { state };
+  }
+
+  if (order.type === 'SIGN_CORP_CONTRACT') {
+    const list = state.availableCorpContracts ?? [];
+    const idx = list.findIndex((c) => c.id === order.contractId);
+    if (idx === -1) return { state: prevState, error: 'Corporate contract not available.' };
+    const contract = list[idx];
+    if (!contract) return { state: prevState, error: 'Corporate contract not found.' };
+    if (player.reputation < contract.minReputation) {
+      return {
+        state: prevState,
+        error: `Requires reputation >= ${contract.minReputation} (currently ${player.reputation}).`,
+      };
+    }
+    list.splice(idx, 1);
+    contract.active = true;
+    player.corporateContracts = [...(player.corporateContracts ?? []), contract];
+    const event: SimEvent = {
+      id: `evt-corp-${contract.id}`,
+      week: state.week,
+      severity: 'info',
+      title: `Corporate travel deal: ${contract.companyName}`,
+      detail: `+$${contract.weeklyRevenueBonusUsd.toLocaleString('en-US')}/wk guaranteed business travel revenue for ${contract.weeksLeft} wks.`,
+    };
+    state.recentEvents = [event, ...state.recentEvents].slice(0, 30);
+    return { state, event };
+  }
+
   return { state: prevState };
 }
 
@@ -1524,6 +1900,38 @@ export function stepWeek(
     const usedGen = generateUsedMarket(state.week, state.rngState, state.economy, world);
     state.usedMarket = usedGen.listings;
     state.rngState = usedGen.rngState;
+  }
+
+  if (state.week % 8 === 0) {
+    const cg = refreshCargoContracts(state, world);
+    state.availableCargoContracts = cg.contracts;
+    const sa = refreshSlotAuctions(state, world);
+    state.slotAuctions = sa.auctions;
+    state.availableCorpContracts = refreshCorporateContracts(state);
+  }
+
+  // Historical Era decade macro curves & tech milestone notifications
+  const currentYear = getCurrentGameYear(state);
+  const eraMacro = getHistoricalMacroMultipliers(state.era, currentYear, state.scenarioId);
+  if (eraMacro.fuelFloorMult > 1 && state.fuel.index < eraMacro.fuelFloorMult) {
+    state.fuel.index = Number(Math.min(FUEL.maxIndex, state.fuel.index + 0.12).toFixed(3));
+    state.fuel.pricePerLiterUsd = Number((FUEL.basePricePerLiterUsd * state.fuel.index).toFixed(3));
+  }
+  if (state.era === 'historical') {
+    const shown = new Set(state.eraMilestonesShown ?? []);
+    for (const ms of HISTORICAL_MILESTONES) {
+      if (currentYear >= ms.year && !shown.has(ms.id)) {
+        shown.add(ms.id);
+        weekEvents.push({
+          id: `evt-${ms.id}`,
+          week: state.week,
+          severity: ms.year === 1973 ? 'critical' : 'info',
+          title: ms.title,
+          detail: ms.detail,
+        });
+      }
+    }
+    state.eraMilestonesShown = Array.from(shown);
   }
 
   // 1b. Advance Map Disruptions (weather, strikes, volcanic ash, tourism booms)
@@ -1707,6 +2115,16 @@ export function stepWeek(
     const disImpact = getPairDisruptionImpact(state.disruptions, a.iata, b.iata);
     const allianceBoost = getAllianceAndCodeshareDemandBoost(player, state.alliances, a, b);
     const brandDemandBoost = 1 + (player.brandSpendPct ?? 0) * 100 * BRAND.demandBoostPerPct;
+    const ffpBoost = player.ffp?.active ? 1.06 : 1.0;
+    const loungeBoost =
+      player.ffp?.lounges[a.iata] || player.ffp?.lounges[b.iata] ? 1.05 : 1.0;
+    const sp = player.serviceProfile;
+    const serviceQualityDelta = sp
+      ? (sp.wifiTier === 'free' ? 4 : sp.wifiTier === 'paid' ? 1 : -1) +
+        (sp.ifeTier === 'seatback' ? 4 : sp.ifeTier === 'byod' ? 1 : -2) +
+        (sp.seatPitchInches === 33 ? 4 : sp.seatPitchInches === 29 ? -3 : 0) -
+        (sp.baggageFeeUsd > 20 ? 3 : 0)
+      : 0;
 
     const market = computePairMarket(
       a,
@@ -1714,7 +2132,13 @@ export function stepWeek(
       metroA,
       metroB,
       state.week,
-      state.economy.demandMultiplier * disImpact.demandMult * allianceBoost * brandDemandBoost,
+      state.economy.demandMultiplier *
+        eraMacro.demandMult *
+        disImpact.demandMult *
+        allianceBoost *
+        brandDemandBoost *
+        ffpBoost *
+        loungeBoost,
     );
     const maturity = computeRouteMaturity(route.ageWeeks);
     const cateringSpec =
@@ -1726,7 +2150,10 @@ export function stepWeek(
       hubTierB: player.hubs[b.iata] ?? 'none',
       freqPerWeek: route.freqPerWeek,
       otp: Math.max(OPERATIONS.otpFloor, player.otp - disImpact.otpPenalty),
-      reputation: Math.max(10, Math.min(100, player.reputation + cateringSpec.qualityDelta * 0.6)),
+      reputation: Math.max(
+        10,
+        Math.min(100, player.reputation + cateringSpec.qualityDelta * 0.6 + serviceQualityDelta),
+      ),
       cabinConfig: ac.cabinConfig,
       seatsMax: acType.seatsMax,
     });
@@ -1776,8 +2203,10 @@ export function stepWeek(
       quality,
       aircraftAllocationFraction: allocFrac,
       cabinConfig: ac.cabinConfig,
+      cabinFares: route.cabinFares,
       cargoClass: route.cargoClass,
       selfHandledBonusFactor: selfHandledScale,
+      baggageFeeUsd: player.serviceProfile?.baggageFeeUsd ?? 0,
     });
 
     totalRevenue += route.stats.revenue;
@@ -1792,6 +2221,13 @@ export function stepWeek(
     totalPkm += route.stats.pax * route.stats.distanceKm;
     totalTicketRev += route.stats.ticketRevenue;
 
+    // Accumulate Aircraft Lifetime Logbook stats
+    ac.lifetimePax = (ac.lifetimePax ?? 0) + route.stats.pax;
+    ac.lifetimeCargoKg =
+      (ac.lifetimeCargoKg ?? 0) +
+      (acType.class === 'freighter' ? Math.round(acType.cargoKg * route.freqPerWeek * 2 * 0.78) : 0);
+    ac.lifetimeRevenueUsd = (ac.lifetimeRevenueUsd ?? 0) + route.stats.revenue;
+
     movers.push({
       routeId: route.id,
       label: `${route.a} → ${route.b}`,
@@ -1801,10 +2237,89 @@ export function stepWeek(
     });
   }
 
-  // 5. Fleet Fixed Costs, Commonality Surcharge & Check Timers
+  // 4b. True Hub-and-Spoke Connecting Passenger Engine (Spoke X -> Hub -> Spoke Y)
+  const hubTransfers = computeHubTransferFlows(
+    player,
+    state.week,
+    state.economy.demandMultiplier,
+    world,
+  );
+  for (const route of player.routes) {
+    const flow = hubTransfers.byRoute.get(route.id);
+    if (!flow || flow.connectingPax <= 0) continue;
+    const incrementalVar = Math.round(
+      flow.connectingPax * OPERATIONS.paxVariableCostUsd +
+        flow.connectingRevenueUsd * OPERATIONS.bookingDistributionPct,
+    );
+    const netAdd = flow.connectingRevenueUsd - incrementalVar;
+    route.stats.connectingPax = flow.connectingPax;
+    route.stats.connectingRevenueUsd = flow.connectingRevenueUsd;
+    route.stats.pax += flow.connectingPax;
+    route.stats.loadFactor =
+      route.stats.seatsPerWeek > 0
+        ? Math.min(1, Number((route.stats.pax / route.stats.seatsPerWeek).toFixed(4)))
+        : route.stats.loadFactor;
+    route.stats.ticketRevenue += flow.connectingRevenueUsd;
+    route.stats.revenue += flow.connectingRevenueUsd;
+    route.stats.variableCosts += incrementalVar;
+    route.stats.contribution += netAdd;
+    route.stats.fullyLoadedProfit += netAdd;
+
+    totalRevenue += flow.connectingRevenueUsd;
+    totalTicketRev += flow.connectingRevenueUsd;
+    totalFlyingCosts += incrementalVar;
+    totalServiceAndBooking += incrementalVar;
+    totalRouteContribution += netAdd;
+    totalPax += flow.connectingPax;
+    totalPkm += flow.connectingPax * route.stats.distanceKm;
+
+    const ac = player.fleet.find((f) => f.id === route.aircraftId);
+    if (ac) {
+      ac.lifetimePax = (ac.lifetimePax ?? 0) + flow.connectingPax;
+      ac.lifetimeRevenueUsd = (ac.lifetimeRevenueUsd ?? 0) + flow.connectingRevenueUsd;
+    }
+  }
+
+  // 4c. Recurring Cargo Tenders, Corporate Travel Contracts & FFP Membership Growth
+  let contractBonusRevenue = 0;
+  if (player.cargoContracts && player.cargoContracts.length > 0) {
+    const nextCargoContracts = [];
+    for (const cc of player.cargoContracts) {
+      const servesCorridor = player.routes.some((rt) => {
+        const ac = player.fleet.find((f) => f.id === rt.aircraftId);
+        const t = ac ? world.aircraftById.get(ac.typeId) : undefined;
+        const matchPair =
+          (rt.a === cc.origin && rt.b === cc.destination) ||
+          (rt.b === cc.origin && rt.a === cc.destination);
+        return Boolean(matchPair && t?.class === 'freighter');
+      });
+      if (servesCorridor) contractBonusRevenue += cc.weeklyBonusUsd;
+      if (cc.weeksLeft > 1) nextCargoContracts.push({ ...cc, weeksLeft: cc.weeksLeft - 1 });
+    }
+    player.cargoContracts = nextCargoContracts;
+  }
+  if (player.corporateContracts && player.corporateContracts.length > 0) {
+    const nextCorp = [];
+    for (const corp of player.corporateContracts) {
+      if (player.routes.length > 0) contractBonusRevenue += corp.weeklyRevenueBonusUsd;
+      if (corp.weeksLeft > 1) nextCorp.push({ ...corp, weeksLeft: corp.weeksLeft - 1 });
+    }
+    player.corporateContracts = nextCorp;
+  }
+  if (contractBonusRevenue > 0) {
+    totalRevenue += contractBonusRevenue;
+    totalRouteContribution += contractBonusRevenue;
+  }
+  if (player.ffp?.active && totalPax > 0) {
+    player.ffp.members += Math.round(totalPax * 0.08);
+  }
+
+  // 5. Fleet Fixed Costs, Commonality Surcharge, MRO Hangar Discount & Check Timers
   const familyStats = computeFleetFamilyStats(player, world);
   const commonalityMult = 1 + familyStats.surchargePct;
   const salaryMult = player.crew.salaryMultiplier;
+  const hasMroHangar = Object.values(player.mroHangars ?? {}).some(Boolean);
+  const mroMaintFactor = hasMroHangar ? 1 - FLEET.mroHangarMaintDiscount : 1.0;
 
   let totalFleetFixed = 0;
   let totalLeaseCost = 0;
@@ -1826,13 +2341,17 @@ export function stepWeek(
     }
 
     const ageMaintFactor = 1 + Math.max(0, ac.ageWeeks / 52) * 0.035;
-    const maint = Math.round(acType.maintBaseWeekUsd * ageMaintFactor * commonalityMult);
+    const maint = Math.round(
+      acType.maintBaseWeekUsd * ageMaintFactor * commonalityMult * mroMaintFactor,
+    );
     totalLeaseCost += ac.leaseWeekUsd;
     totalMaintCost += maint;
     totalFleetFixed += ac.leaseWeekUsd + maint;
-    totalStaffFixed += Math.round(
-      OPERATIONS.crewAndInsuranceFixedWeekUsd[acType.class] * commonalityMult * salaryMult,
-    );
+    if (!ac.isWetLease) {
+      totalStaffFixed += Math.round(
+        OPERATIONS.crewAndInsuranceFixedWeekUsd[acType.class] * commonalityMult * salaryMult,
+      );
+    }
 
     if (ac.status !== 'maintenance' && (isCCheckDue(ac) || isDCheckDue(ac))) {
       weekEvents.push({

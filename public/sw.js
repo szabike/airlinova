@@ -1,4 +1,4 @@
-const CACHE_NAME = 'airlinova-shell-v1';
+const CACHE_NAME = 'airlinova-shell-v2';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -27,7 +27,7 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  // Only cache same-origin app shell & built assets — never bulk-cache external map tiles
+  // Only cache same-origin app shell & built assets - never bulk-cache external map tiles
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(
